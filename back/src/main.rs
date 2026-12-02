@@ -247,6 +247,7 @@ async fn main() {
     let admin_routes = Router::new()
         .route("/docs", post(create_doc_handler).get(list_doc_handler))
         .route("/docs/{id}", delete(delete_doc_handler))
+        .route("/pdf-to-md", post(pdf_to_md::upload_pdf)) 
         .layer(DefaultBodyLimit::max(20 * 1024 * 1024));
 
     let app = Router::new()
