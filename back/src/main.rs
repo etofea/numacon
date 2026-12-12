@@ -276,7 +276,7 @@ async fn main() {
 
     let qdrant = Arc::new(qdrant::client().expect("failed to initialize qdrant client"));
     let chat_model = std::env::var("OLLAMA_CHAT_MODEL")
-        .unwrap_or_else(|_| "llm-jp-4-8b-instruct-gguf".to_string()); // 無い場合はこのモデルを指定
+        .unwrap_or_else(|_| "llm-jp-4-v1".to_string()); // 無い場合はこのモデルを指定
     let score_thd = std::env::var("SEARCH_SCORE_THD")
         .ok()
         .and_then(|v| v.parse::<f32>().ok())

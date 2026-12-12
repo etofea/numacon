@@ -119,6 +119,7 @@ pub async fn stream_chat_answer(
         .json(&json!({
             "model": model,
             "stream": true,
+            "think": false,
             "messages": [
                 { "role": "system", "content": system_prompt },
                 { "role": "user", "content": question }
