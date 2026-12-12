@@ -20,7 +20,7 @@ const BATCH_SIZE: usize = 8;
 const TIMEOUT_SECS: u64 = 300;
 const DEFAULT_URL: &str = "http://localhost:11434";
 
-fn ollama_url() -> String {
+pub fn ollama_url() -> String {
     std::env::var("OLLAMA_URL")
         .unwrap_or_else(|_| DEFAULT_URL.to_string())
         .trim_end_matches('/')

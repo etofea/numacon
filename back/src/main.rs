@@ -3,7 +3,7 @@ mod sqlite;
 mod chunker;
 mod embedding;
 mod qdrant;
-
+mod rag;
 
 use axum::{
     Json, Router, extract::{
@@ -19,15 +19,19 @@ use axum::{
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::{
-    convert::Infallible, fmt::format, net::SocketAddr, option, path, string, sync::{
-        Arc,
-    }, time::Duration,
+    convert::Infallible, fmt::format, net::SocketAddr, option, path, str, string, sync::Arc, task::Context, time::Duration,
 };
 use tokio::sync::{self, mpsc};
 use tokio_stream::wrappers::ReceiverStream;
 use tower_http::cors::CorsLayer;
 use sqlx::{SqlitePool, pool};
 use sqlite::DocRecord;
+use qdrant_client::Qdrant;  
+use serde_json::json;
+
+const MAC_QUESTION_CHARS: usize = 500; // 入力テキスト制限
+const SEARCH_LIMIT: u64 = 5; // 検索件数制限値
+
 
 //INFO 構造体定義
 
@@ -38,32 +42,10 @@ struct chatReq {
     message: String,
 }
 
-// [serialize] struct構造体 -> json
-#[derive(Serialize)]
-// sseを採用した時のストリーミングで送信する1tok分のデータ
-struct chunkData {
-    text: String,
-}
-
-#[derive(Serialize)]
-// 解答の根拠となった資料１件分の情報
-struct sourceItem {
-    doc_id: i64,
-    title: String,
-    page: i32,
-    url: String,
-}
-
 #[derive(Serialize)]
 // 資料一覧登録APIの応答
 struct docListRes {
     docs: Vec<DocRecord>,
-}
-
-#[derive(Serialize)]
-// 根拠資料のリスト
-struct SourcesData {
-    sources: Vec<sourceItem>,
 }
 
 #[derive(Serialize)]
@@ -73,67 +55,117 @@ struct DocCreateRes {
     status: String,
 }
 
+
 #[derive(Clone)]
 //アプリケーションの状態
 struct appState {
     db: SqlitePool,
+    qdrant: Arc<Qdrant>,
+    chat_model: String,
+    score_thd: f32,
+}
+
+//INFO ここからmain処理だよ～
+
+async fn send_sse_err(
+    tx: &mpsc::Sender<Result<Event, Infallible>>,
+    msg: String
+) {
+    let data = serde_json::to_string(&json!({ "message": msg})).unwrap();
+    // dataの結果に対して、unwrap -> panicならerror, 成功ならdone
+    let _ = tx.send(Ok(Event::default().event("error").data(data))).await;
+    let _ = tx.send(Ok(Event::default().event("done").data("{}"))).await;
+    
+}
+
+async fn send_sse_not_found(
+    tx: &mpsc::Sender<Result<Event, Infallible>>
+) {
+    let data = serde_json::to_string(&json!({
+            "message": "reference materials was not found"
+    }))
+    .unwrap();
+    // fail
+    let _ = tx
+        .send(Ok(Event::default().event("not_found").data(data)))
+        .await;
+    // success
+    let _ = tx
+        .send(Ok(Event::default().event("done").data("{}"))).await;
+    
 }
 
 //INFO 1. POST /api/chat: sse straming
 async fn chat_handler(
     State(state): State<appState>,
     Json(payload): Json<chatReq>
-) -> Sse<ReceiverStream<Result<Event, Infallible>>> {
-    let (tx, rx) = mpsc::channel(20);
+) -> Result<Sse<ReceiverStream<Result<Event, Infallible>>>, (StatusCode, Json<serde_json::Value>)> {
+    let trimmed = payload.message.trim();
+    if trimmed.is_empty() {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({
+                "error": {
+                    "code": "empty_message",
+                    "message": "input text"
+                }
+            })),
+        ));
+    }
+    if payload.message.chars().count() > MAC_QUESTION_CHARS {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({
+                "error": {
+                    "code": "message_to_long",
+                    "message": format!("質問長すぎンゴね")
+                }
+            })),
+        ));
+    }
+
+    let (tx, rx) = mpsc::channel(32); // ???
 
     tokio::spawn(async move {
         let user_msg = payload.message;
         println!("recv chat: {}", user_msg);
 
-        let reply_full = format!(
-            "response regarding {} (rust sse streaming test...)", 
-            user_msg);
-
-        for ch in reply_full.chars() {
-            let chunk_json = serde_json::to_string(&chunkData
-                {
-                    text: ch.to_string(),
-                })
-            .unwrap();
-
-            let event = Event::default().event("chunk").data(chunk_json);
-
-            if tx.send(Ok(event)).await.is_err() {
+        //INFO 質問のベクトル化の実行、Qdrantをコサイン類似度を適用して検索、閾値の適用
+        let hits = match rag::search_relevant_chunks(&state.qdrant, &user_msg, state.score_thd, SEARCH_LIMIT).await {
+            Ok(h) => h,
+            Err(e) => {
+                send_sse_err(&tx, format!("failed to search ref: {e}")).await;
                 return ;
             }
-            tokio::time::sleep(Duration::from_millis(50)).await;
+        };
+
+        // 閾値以上の資料が無い場合、LLMを呼ばずにnot_foundを送信して終了(done)
+        if hits.is_empty() {
+            send_sse_not_found(&tx).await;
+            return ;
         }
 
-        let all_docs = sqlite::get_all_docs(&state.db).await.unwrap_or_default(); // sqliteから資料のリストを取得
-        let source_items: Vec<sourceItem> = all_docs
-            .into_iter()
-            .min_by_key(|doc| doc.id) // IDが一番小さいものを抽出
-            .map(|doc| vec![sourceItem {
-                doc_id: doc.id,
-                title: doc.title,
-                page: 314,
-                url: format!("/api/docs/{}/file", doc.id),
-            }])
-            .unwrap_or_default(); // 該当がない場合はNULL
+        let system_prompt = rag::build_system_prompt(&hits); // システムプロンプトに資料を埋め込む(hits)
 
-        // sources event
-        let sources_json = serde_json::to_string(&SourcesData {
-            sources: source_items
-        })
-        .unwrap();
+        // Ollama(/api/chat)からストリーミングで果糖を受信し、chunkイベントをフロントに逐次送信
+        if let Err(e) =
+        rag::stream_chat_answer(&system_prompt, &user_msg, &state.chat_model, &tx).await
+        {
+            send_sse_err(&tx, format!("failed generate answer text: {e}")).await;
+            return ;
+        }
+
+        let sources = rag::build_sources(&state.db, &hits).await;
+        let sources_json = serde_json::to_string(&rag::SourcesData { sources }).unwrap();
         let sources_event = Event::default().event("sources").data(sources_json);
         let _ = tx.send(Ok(sources_event)).await;
 
+        // 完了イベント
         let done_event = Event::default().event("done").data("{}");
         let _ = tx.send(Ok(done_event)).await;
     });
 
-    Sse::new(ReceiverStream::new(rx))
+    Ok(Sse::new(ReceiverStream::new(rx)))
 }
 
 //INFO 2. POST /api/admin/docs: 資料新規登録
@@ -242,7 +274,21 @@ async fn main() {
         .await
         .expect("failed to initialize sqlite database");
 
-    let state = appState {db: pool};
+    let qdrant = Arc::new(qdrant::client().expect("failed to initialize qdrant client"));
+    let chat_model = std::env::var("OLLAMA_CHAT_MODEL")
+        .unwrap_or_else(|_| "llm-jp-4-8b-instruct-gguf".to_string()); // 無い場合はこのモデルを指定
+    let score_thd = std::env::var("SEARCH_SCORE_THD")
+        .ok()
+        .and_then(|v| v.parse::<f32>().ok())
+        .unwrap_or(0.4); //していない場合はこの値を採用
+
+    let state = appState {
+        db: pool,
+        qdrant,
+        chat_model,
+        score_thd,
+    };
+    
     
     let admin_routes = Router::new()
         .route("/docs", post(create_doc_handler).get(list_doc_handler))

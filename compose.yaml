@@ -61,6 +61,8 @@ services:
       OLLAMA_URL: http://ollama:11434
       DOCLING_URL: http://docling:5001
       DATA_DIR: /data  # SQLiteのDBのファイルや職員がアップロードした元のPDFなど消えてはいけないものが入る予定、名前は書き換えてもおｋ
+      OLLAMA_CHAT_MODEL: llm-jp-4-8b-instruct-gguf # 仮決定
+      SEARCH_SCORE_THD: "0.4" # Cosine類似度の該当閾値 仮決定
     volumes:
       - app_data:/data
     depends_on:
