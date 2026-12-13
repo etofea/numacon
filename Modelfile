@@ -1,0 +1,12 @@
+FROM hf.co/mmnga-o/llm-jp-4-8b-instruct-gguf:Q4_K_M
+
+TEMPLATE """{{- range .Messages }}
+{{- if eq .Role "system" }}<|start|>system<|message|>{{ .Content }}<|end|>
+{{- else if eq .Role "user" }}<|start|>user<|message|>{{ .Content }}<|end|>
+{{- else if eq .Role "assistant" }}<|start|>assistant<|channel|>final<|message|>{{ .Content }}<|end|>
+{{- end }}
+{{- end }}<|start|>assistant<|channel|>final<|message|>"""
+
+PARAMETER stop "<|end|>"
+PARAMETER stop "<|return|>"
+PARAMETER stop "<|endoftext|>"

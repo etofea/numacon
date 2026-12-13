@@ -53,7 +53,7 @@
                         <div class="form-row">
                             <div class="form-col">
                                 <label for="docTitle">タイトル</label>
-                                <input type="text" id="docTitle" placeholder="例：令和8年度 住民税のお知らせ" required>
+                                <input type="text" id="docTitle" maxlength="100" placeholder="例：令和8年度 住民税のお知らせ" required>
                             </div>
                             <div class="form-col" style="max-width: 280px;">
                                 <label for="docCategory">カテゴリー</label>
@@ -67,7 +67,7 @@
                         </div>
 
                         <label for="docContent">内容（プレーンテキスト）</label>
-                        <textarea id="docContent" rows="5" placeholder="テキストのみの追加・補足説明はこちら"></textarea>
+                        <textarea id="docContent" maxlength="500" rows="5" placeholder="テキストのみの追加・補足説明はこちら"></textarea>
 
                         <div class="form-row">
                             <div class="form-col">
@@ -111,7 +111,7 @@
                         </div>
 
                         <label for="noticeContentInput">本文</label>
-                        <textarea id="noticeContentInput" rows="6" placeholder="お知らせの内容を入力" required></textarea>
+                        <textarea id="noticeContentInput" maxlength="2000" rows="6" placeholder="お知らせの内容を入力" required></textarea>
 
                         <div class="form-row">
                             <div class="form-col">
