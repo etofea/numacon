@@ -409,6 +409,42 @@ mod tests {
             );
         }
 
+        // 5b. #5 の検索関数（チャットが実際に使う rag::search_relevant_chunks）で検索する。
+        //     しきい値は main.rs と同じ決め方（SEARCH_SCORE_THD、未設定なら 0.4）。
+        //     答えのない質問は TEST_NOANSWER_QUESTION（未設定なら「今日の天気は？」）。
+        let thd: f32 = std::env::var("SEARCH_SCORE_THD")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0.4);
+        let noanswer = std::env::var("TEST_NOANSWER_QUESTION")
+            .unwrap_or_else(|_| "今日の天気は？".to_string());
+        let asked = explicit.clone().unwrap_or_else(|| preview(&chunks[0].text, 40));
+        println!("[5b] #5 の検索関数（しきい値 {thd}）");
+        for (label, qtext) in [("答えあり", asked), ("答えなし", noanswer)] {
+            let found = crate::rag::search_relevant_chunks(&client, &qtext, thd, 5)
+                .await
+                .expect("rag::search_relevant_chunks が失敗しました");
+            let verdict = if found.is_empty() { "not_found" } else { "回答へ進む" };
+            println!("    {label}「{qtext}」→ {} 件 → {verdict}", found.len());
+            for (i, h) in found.iter().enumerate() {
+                println!(
+                    "      {}位 {:.3} 文書{} 見出し{:?} | {}",
+                    i + 1,
+                    h.score,
+                    h.document_id,
+                    h.heading,
+                    preview(&h.text, 40)
+                );
+            }
+            // しきい値で絞り込めていること、#4 で付けた payload がそのまま読めること
+            assert!(found.iter().all(|h| h.score >= thd), "しきい値未満が混ざっています");
+            for h in found.iter().filter(|h| h.document_id == TEST_DOC_ID) {
+                let src = &chunks[(h.chunk_id - BASE_CHUNK_ID) as usize];
+                assert_eq!(h.text, src.text, "登録した本文と検索結果の本文が違います");
+                assert_eq!(h.heading, src.heading, "登録した見出しと検索結果の見出しが違います");
+            }
+        }
+
         // 6. 掃除
         delete_document(&client, TEST_DOC_ID).await.unwrap();
         println!("[6] テスト用データを削除しました");
