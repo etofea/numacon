@@ -1,13 +1,6 @@
-//! Qdrant への登録・検索・削除（qdrant-client / gRPC）。
-//!
-//! Qdrant を触る処理はこのファイルだけに集める。
-//! 登録の流れ: chunker::split → embedding::embed_chunks → ChunkPoint::from_chunk → upsert_chunks
-//!
-//! 型の決まり（SQLite の INTEGER は sqlx で i64 になるため、それに揃える）:
-//!   - document_id: i64（documents.id と同じ）
-//!   - chunk_id:    i64（chunks.id の予定。chunks テーブルはまだ無い）
-//!   - Qdrant の point id は u64 のため、chunk_id は 0 以上だけ受け付けて変換する
-
+// Qdrantってなんて読むん？
+// document_idとchunk_idはi64じゃないと死
+// 接続先の設定はclient()の QDRANT_URL で設定
 #![allow(dead_code)]
 
 use anyhow::{anyhow, bail, Context, Result};
@@ -21,32 +14,34 @@ use serde_json::json;
 use crate::chunker::Chunk;
 use crate::embedding::{DIMENSIONS, MODEL};
 
-/// コレクション名（docs/architecture.md の案どおり。モデルを変えるなら名前も変える）。
+
 pub const COLLECTION: &str = "chunks_bge_m3";
+
+///URL
 const DEFAULT_URL: &str = "http://localhost:6334";
-/// 1 回の upsert で送る点の数。
+
+/// 1 回の upsert で送る点の数
 const UPSERT_BATCH: usize = 64;
 
-/// 登録する 1 チャンク分のデータ。chunker::Chunk から ChunkPoint::from_chunk で作る。
+
+
+/// 登録する 1 チャンク分のデータchunker::Chunk → ChunkPoint::from_chunk で作られる
 pub struct ChunkPoint {
-    /// chunks.id（予定）。Qdrant の point id になる。0 以上であること。
     pub chunk_id: i64,
-    /// documents.id。
     pub document_id: i64,
-    /// 資料の中での通し番号（Chunk::seq）。
     pub seq: usize,
     pub page: Option<u32>,
     pub heading: Option<String>,
-    /// 本文（Chunk::text）。ベクトルにしたのは見出し付きの embedding_input() だが、保存するのは本文。
     pub text: String,
     pub vector: Vec<f32>,
 }
 
+/// Chunkerが作ったチャンクとベクトルをQdrantに保存できる形に変換する
 impl ChunkPoint {
-    /// chunker が作った Chunk と、そのベクトルから作る。
-    /// vector は、同じ Chunk の embedding_input() を embed したもの（embedding::embed_chunks）。
+    /// vector は、同じ Chunk の embedding_input() を embed したもの（embedding::embed_chunks）
+    /// embed : 文章をベクトル化する
     pub fn from_chunk(chunk_id: i64, document_id: i64, chunk: &Chunk, vector: Vec<f32>) -> Self {
-        ChunkPoint {
+        ChunkPoint {         // Qdrantに保存できるやつ
             chunk_id,
             document_id,
             seq: chunk.seq,
@@ -58,7 +53,7 @@ impl ChunkPoint {
     }
 }
 
-/// 検索結果の 1 件。
+/// 1件分の検索結果を入れとく構造体　←こうぞう...?
 #[derive(Debug, Clone)]
 pub struct SearchHit {
     pub chunk_id: i64,
@@ -69,8 +64,8 @@ pub struct SearchHit {
     pub text: String,
 }
 
-/// 環境変数 QDRANT_URL（未設定なら localhost:6334）に接続するクライアントを作る。
-/// 接続は最初のリクエスト時に行われる。
+/// 環境変数 QDRANT_URLに接続するクライアントを作る
+/// 接続は最初のリクエスト時に行われる
 pub fn client() -> Result<Qdrant> {
     let url = std::env::var("QDRANT_URL").unwrap_or_else(|_| DEFAULT_URL.to_string());
     Qdrant::from_url(&url)
@@ -78,14 +73,14 @@ pub fn client() -> Result<Qdrant> {
         .with_context(|| format!("Qdrant クライアントを作れませんでした: {url}"))
 }
 
-/// コレクションが無ければ作る（1024 次元 / Cosine）。何度呼んでも安全。
+/// コレクションが無ければ作る（1024 次元 / Cosine）
 pub async fn ensure_collection(client: &Qdrant) -> Result<()> {
     let exists = client
         .collection_exists(CollectionExistsRequest {
             collection_name: COLLECTION.to_string(),
         })
         .await
-        .context("Qdrant に接続できません（コレクションの確認）")?;
+        .context("Qdrant に接続できません")?;
     if exists {
         return Ok(());
     }
@@ -99,7 +94,7 @@ pub async fn ensure_collection(client: &Qdrant) -> Result<()> {
     Ok(())
 }
 
-/// チャンクを登録する。同じ chunk_id は上書きされる。
+/// チャンクをQdrantに登録する　同じ chunk_id は上書き
 pub async fn upsert_chunks(client: &Qdrant, chunks: &[ChunkPoint]) -> Result<()> {
     validate(chunks)?;
 
@@ -109,7 +104,7 @@ pub async fn upsert_chunks(client: &Qdrant, chunks: &[ChunkPoint]) -> Result<()>
             let point_id = to_point_id(c.chunk_id)?;
             let payload: Payload = json!({
                 "document_id": c.document_id,
-                "seq": c.seq,
+                "seq": c.seq, // sequence(順番)
                 "page": c.page,
                 "heading": c.heading,
                 "text": c.text,
@@ -127,7 +122,7 @@ pub async fn upsert_chunks(client: &Qdrant, chunks: &[ChunkPoint]) -> Result<()>
     Ok(())
 }
 
-/// 質問のベクトルに近いチャンクを、近い順に最大 limit 件返す。
+/// くどらんとで類似度検索する、よ
 pub async fn search(client: &Qdrant, vector: Vec<f32>, limit: u64) -> Result<Vec<SearchHit>> {
     if vector.len() != DIMENSIONS {
         bail!("検索ベクトルの次元が {} です（{DIMENSIONS} のはず）", vector.len());
@@ -171,7 +166,7 @@ pub async fn search(client: &Qdrant, vector: Vec<f32>, limit: u64) -> Result<Vec
     Ok(hits)
 }
 
-/// 文書に属するチャンクのベクトルを、すべて削除する。
+/// 文書に属するチャンクのベクトルをすべて削除する。 データ削除やね
 pub async fn delete_document(client: &Qdrant, document_id: i64) -> Result<()> {
     client
         .delete_points(
@@ -189,7 +184,7 @@ fn to_point_id(chunk_id: i64) -> Result<u64> {
     u64::try_from(chunk_id).map_err(|_| anyhow!("chunk_id が負の値です: {chunk_id}"))
 }
 
-/// 通信する前に確認できる入力チェック。
+/// 通信する前に入力チェック
 fn validate(chunks: &[ChunkPoint]) -> Result<()> {
     for c in chunks {
         to_point_id(c.chunk_id)?;
@@ -204,6 +199,11 @@ fn validate(chunks: &[ChunkPoint]) -> Result<()> {
     Ok(())
 }
 
+
+
+///デバッグ用のやつだ、よ.
+///pdf読み込んで質問して検索→結果の表示まではやった
+///読み込んだpdf・mdは一回ごとに削除してる
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -252,8 +252,8 @@ mod tests {
         assert_eq!(p.text, "本文です。");
     }
 
-    /// 実際の Qdrant と Ollama が必要（docker compose up -d qdrant と ollama の起動）。
-    /// chunker → embed_chunks → ChunkPoint → Qdrant → 検索 → 削除、を通して確認する。
+    ///デバックのコマンドだ、よ(篠澤 広)
+    /// chunker → embed_chunks → ChunkPoint → Qdrant → 検索 → 削除、を通して確認する、よ
     /// 実行: cargo test qdrant_real -- --ignored --nocapture
     #[tokio::test]
     #[ignore]
@@ -288,6 +288,15 @@ mod tests {
         assert_eq!(mine.page, None);
         assert_eq!(mine.text, chunks[0].text);
 
+        // 同じ chunk_id でもう一度 upsert すると、増えずに上書きされる
+        let mut updated = ChunkPoint::from_chunk(TEST_CHUNK_ID, TEST_DOC_ID, &chunks[0], vecs[0].clone());
+        updated.text = "児童手当は、役場の窓口とオンラインで申請できます。".into();
+        upsert_chunks(&client, &[updated]).await.unwrap();
+        let hits = search(&client, q[0].clone(), 5).await.unwrap();
+        let mine: Vec<_> = hits.iter().filter(|h| h.chunk_id == TEST_CHUNK_ID).collect();
+        assert_eq!(mine.len(), 1, "同じ chunk_id が二重に登録されています");
+        assert_eq!(mine[0].text, "児童手当は、役場の窓口とオンラインで申請できます。");
+
         delete_document(&client, TEST_DOC_ID).await.unwrap();
         let after = search(&client, q[0].clone(), 5).await.unwrap();
         assert!(
@@ -296,12 +305,12 @@ mod tests {
         );
     }
 
-    /// 実際の PDF での通し確認。PDF → Markdown → チャンク → ベクトル化 → Qdrant → 検索 → 掃除。
-    /// 事前に docling / Qdrant / Ollama を起動しておくこと（docling は DOCLING_URL、未設定なら localhost:5001）。
-    /// 実行（PowerShell）:
+    ///   デバッグで設定する用のコマンド
     ///   $env:TEST_PDF = "C:\path\to\file.pdf"
-    ///   $env:TEST_QUESTION = "知りたいこと"   # 省略可（省略すると 1 つ目のチャンクの冒頭で検索する）
-    ///   $env:TEST_MAX_CHUNKS = "20"          # 省略可（CPU だと 1 チャンク約 3 秒かかるので上限を付ける）
+    ///   $env:TEST_QUESTION = "知りたいこと"
+    ///   $env:TEST_NOANSWER_QUESTION = "答えの無い質問"(例：ある人が適正体重になるにはどうすればいいか)
+    ///   $env:SEARCH_SCORE_THD = "0.4"               # 省略可（main.rs と同じく、省略すると 0.4）
+    ///   $env:TEST_MAX_CHUNKS = "20"                 # 省略可（CPU だと 1 チャンク約 3 秒かかるので上限を付ける）
     ///   cargo test qdrant_real_pdf -- --ignored --nocapture
     #[tokio::test]
     #[ignore]
@@ -309,8 +318,10 @@ mod tests {
         use crate::chunker;
         use crate::embedding::{embed, embed_chunks};
         use crate::pdf_to_md::DoclingClient;
+        use crate::{rag, sqlite};
         use std::time::Instant;
 
+        // 本物の資料（id は 1, 2, ...）とぶつからない番号を使う
         const TEST_DOC_ID: i64 = 9_000_000_002;
         const BASE_CHUNK_ID: i64 = 9_000_100_000;
 
@@ -329,18 +340,20 @@ mod tests {
             .convert_pdf_file(std::path::Path::new(&path))
             .await
             .expect("PDF の変換に失敗しました（docling は起動していますか？）");
-        let md = conv.markdown;
         println!(
-            "[1] Markdown: {} 文字 / {} ページ ({:.1} 秒)",
-            md.chars().count(),
+            "[1] Markdown: {} 文字 / {} ページ ({:.1} 秒) / needs_ocr = {}",
+            conv.markdown.chars().count(),
             conv.pages.len(),
-            t.elapsed().as_secs_f32()
+            t.elapsed().as_secs_f32(),
+            conv.needs_ocr
         );
-        println!("    冒頭: {}", preview(&md, 200));
+        println!("    冒頭: {}", preview(&conv.markdown, 200));
+        // pdf_to_md は、文字が取れない PDF でもエラーにせず needs_ocr = true で返す
         assert!(
-            !md.trim().is_empty(),
-            "テキストが取れませんでした（スキャンした画像の PDF は、OCR を切っているため読めません）"
+            !conv.needs_ocr,
+            "文字がほとんど取れませんでした（スキャンした画像の PDF の可能性。OCR は使わない設定です）"
         );
+        let md = conv.markdown;
 
         // 2. Markdown → チャンク
         let mut chunks = chunker::split(&md);
@@ -369,7 +382,30 @@ mod tests {
             t.elapsed().as_secs_f32()
         );
 
-        // 4. Qdrant に登録（前回の残りがあれば先に消す）
+        // 4. SQLite に資料を1件作り、Qdrant に登録（前回の残りがあれば先に消す）
+        //    SQLite は本物の data/numacon.db を汚さないよう、テスト用の一時ファイルを使う。
+        //    id を本物とぶつからない番号にしたいので、insert_doc（id は自動採番）ではなく直接 INSERT する。
+        let db_path = std::env::temp_dir().join(format!("numacon_test_{}.db", std::process::id()));
+        let db = sqlite::init_db(&format!("sqlite:{}", db_path.display()))
+            .await
+            .expect("テスト用の SQLite を作れませんでした");
+        let file_name = std::path::Path::new(&path)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("test.pdf")
+            .to_string();
+        sqlx::query(
+            "INSERT INTO documents (id, title, category, file_name, status, created_at) \
+             VALUES (?, ?, 'その他', ?, 'done', ?)",
+        )
+        .bind(TEST_DOC_ID)
+        .bind(format!("テスト: {file_name}"))
+        .bind(&file_name)
+        .bind(chrono::Utc::now().to_rfc3339())
+        .execute(&db)
+        .await
+        .expect("テスト用の資料を SQLite に入れられませんでした");
+
         let client = client().unwrap();
         ensure_collection(&client).await.unwrap();
         delete_document(&client, TEST_DOC_ID).await.unwrap();
@@ -380,7 +416,7 @@ mod tests {
             .map(|(i, (c, v))| ChunkPoint::from_chunk(BASE_CHUNK_ID + i as i64, TEST_DOC_ID, c, v))
             .collect();
         upsert_chunks(&client, &points).await.unwrap();
-        println!("[4] Qdrant に {} 件登録", points.len());
+        println!("[4] SQLite に資料 {TEST_DOC_ID} を作成、Qdrant に {} 件登録", points.len());
 
         // 5. 質問で検索
         let explicit = std::env::var("TEST_QUESTION").ok();
@@ -409,9 +445,8 @@ mod tests {
             );
         }
 
-        // 5b. #5 の検索関数（チャットが実際に使う rag::search_relevant_chunks）で検索する。
-        //     しきい値は main.rs と同じ決め方（SEARCH_SCORE_THD、未設定なら 0.4）。
-        //     答えのない質問は TEST_NOANSWER_QUESTION（未設定なら「今日の天気は？」）。
+        // 6. #5 の検索関数（チャットが実際に使う rag::search_relevant_chunks）で検索する。
+        //    しきい値は main.rs と同じ決め方（SEARCH_SCORE_THD、未設定なら 0.4）、件数は main.rs の SEARCH_LIMIT。
         let thd: f32 = std::env::var("SEARCH_SCORE_THD")
             .ok()
             .and_then(|v| v.parse().ok())
@@ -419,9 +454,10 @@ mod tests {
         let noanswer = std::env::var("TEST_NOANSWER_QUESTION")
             .unwrap_or_else(|_| "今日の天気は？".to_string());
         let asked = explicit.clone().unwrap_or_else(|| preview(&chunks[0].text, 40));
-        println!("[5b] #5 の検索関数（しきい値 {thd}）");
+        println!("[6] #5 の検索関数（しきい値 {thd} / 最大 {} 件）", crate::SEARCH_LIMIT);
+        let mut answer_hits = Vec::new();
         for (label, qtext) in [("答えあり", asked), ("答えなし", noanswer)] {
-            let found = crate::rag::search_relevant_chunks(&client, &qtext, thd, 5)
+            let found = rag::search_relevant_chunks(&client, &qtext, thd, crate::SEARCH_LIMIT)
                 .await
                 .expect("rag::search_relevant_chunks が失敗しました");
             let verdict = if found.is_empty() { "not_found" } else { "回答へ進む" };
@@ -443,10 +479,39 @@ mod tests {
                 assert_eq!(h.text, src.text, "登録した本文と検索結果の本文が違います");
                 assert_eq!(h.heading, src.heading, "登録した見出しと検索結果の見出しが違います");
             }
+            if label == "答えあり" {
+                answer_hits = found;
+            }
         }
 
-        // 6. 掃除
+        // 7. 回答の準備（LLM に渡す指示文と、出典）。チャットで検索のあとに通る処理と同じ関数。
+        if answer_hits.is_empty() {
+            println!("[7] 答えありの質問でも 0 件だったため、回答の準備は確かめられませんでした");
+        } else {
+            let prompt = rag::build_system_prompt(&answer_hits);
+            assert!(!prompt.contains("{{insert ref}}"), "指示文に資料が差し込まれていません");
+            assert!(prompt.contains(&answer_hits[0].text), "指示文に 1 位のチャンクの本文がありません");
+
+            let sources = rag::build_sources(&db, &answer_hits).await;
+            println!("[7] 指示文 {} 文字 / 出典 {} 件", prompt.chars().count(), sources.len());
+            for s in &sources {
+                println!("    出典: 資料{} {} / ページ {:?} / {:?}", s.doc_id, s.title, s.page, s.url);
+            }
+            // 自分の資料が検索に出たなら、SQLite の資料名とファイルの URL が付いた出典になる
+            if answer_hits.iter().any(|h| h.document_id == TEST_DOC_ID) {
+                let mine = sources
+                    .iter()
+                    .find(|s| s.doc_id == TEST_DOC_ID)
+                    .expect("検索に出た資料が出典に入っていません");
+                assert_eq!(mine.title, format!("テスト: {file_name}"));
+                assert_eq!(mine.url.as_deref(), Some(format!("/api/docs/{TEST_DOC_ID}/file").as_str()));
+            }
+        }
+
+        // 8. 掃除（Qdrant のテスト用データと、一時 SQLite ファイル）
         delete_document(&client, TEST_DOC_ID).await.unwrap();
-        println!("[6] テスト用データを削除しました");
+        db.close().await;
+        let _ = std::fs::remove_file(&db_path);
+        println!("[8] テスト用データを削除しました");
     }
 }

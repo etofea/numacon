@@ -1,7 +1,4 @@
-//! Ollama (bge-m3) によるベクトル化。
-//!
-//! 登録（#4）と検索（#5）で必ずこの関数を使うこと。
-//! モデル名・次元数・接続先は、このファイルの 1 か所だけで決める。
+//Ollamaでのベクトル化
 
 #![allow(dead_code)]
 
@@ -13,13 +10,15 @@ use crate::chunker::Chunk;
 
 /// 使うモデル。変えるときは Qdrant のコレクション名・次元数も一緒に変えること。
 pub const MODEL: &str = "bge-m3";
+
 /// bge-m3 のベクトル次元数（Qdrant コレクションと一致させる）。
 pub const DIMENSIONS: usize = 1024;
 
-/// 1 回のリクエストで送る本数（CPU だと 1 本 約 2.8 秒）。
+/// 1 回のリクエストで送る本数
 const BATCH_SIZE: usize = 8;
+
 /// 1 リクエストあたりの待ち時間。
-const TIMEOUT_SECS: u64 = 300;
+const TIMEOUT_SECS: u64 = 300; //ロボコンのルールブック突っ込んでみたら余裕で300s超えた
 const DEFAULT_URL: &str = "http://localhost:11434";
 
 pub fn ollama_url() -> String {
@@ -29,7 +28,7 @@ pub fn ollama_url() -> String {
         .to_string()
 }
 
-/// チャンクをベクトルに変換する（登録用）。
+/// チャンクをベクトルに変換する
 /// ベクトルにする文字列は Chunk::embedding_input()（見出し + 本文）。
 /// 入力 1 つにつきベクトル 1 本を、同じ順で返す。
 pub async fn embed_chunks(chunks: &[Chunk]) -> Result<Vec<Vec<f32>>> {
@@ -37,8 +36,8 @@ pub async fn embed_chunks(chunks: &[Chunk]) -> Result<Vec<Vec<f32>>> {
     embed(&inputs).await
 }
 
-/// テキストをベクトルに変換する（検索の質問用）。入力 1 本につきベクトル 1 本を、同じ順で返す。
-/// 登録は embed_chunks を使うこと。どちらも最終的にこの関数を通る。
+/// 文章をベクトルに変換する
+/// 登録は embed_chunks を使う
 pub async fn embed(texts: &[String]) -> Result<Vec<Vec<f32>>> {
     if texts.is_empty() {
         return Ok(Vec::new());
@@ -167,5 +166,17 @@ mod tests {
             .map(|(a, b)| (a - b).abs())
             .sum();
         assert!(diff < 0.01, "同じ入力でベクトルが変わりました: {diff}");
+
+        // 登録用（embed_chunks）と検索用（embed）が、同じ文字列から同じベクトルを作ること。
+        // embed_chunks は Chunk::embedding_input()（見出し + 本文）をベクトルにする。
+        let chunks = crate::chunker::split("# 児童手当\n\n児童手当は、役場の窓口で申請できます。");
+        let from_chunks = embed_chunks(&chunks).await.unwrap();
+        let from_text = embed(&[chunks[0].embedding_input()]).await.unwrap();
+        let diff: f32 = from_chunks[0]
+            .iter()
+            .zip(&from_text[0])
+            .map(|(a, b)| (a - b).abs())
+            .sum();
+        assert!(diff < 0.01, "登録用と検索用でベクトルが違います: {diff}");
     }
 }
