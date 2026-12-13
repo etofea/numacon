@@ -209,9 +209,7 @@ pub async fn build_sources(
     let mut sources = Vec::new();
 
     for hit in hits {
-        let Ok(doc_id) = hit.document_id.parse::<i64>() else {
-            continue;
-        };
+        let doc_id = hit.document_id;
         if !seen.insert((doc_id, hit.page)) {
             continue;
         }
@@ -242,7 +240,7 @@ mod tests {
         let hits = vec![qdrant::SearchHit {
             chunk_id: 1,
             score: 0.85,
-            document_id: "10".to_string(),
+            document_id: 10,
             page: Some(3),
             heading: Some("児童手当".to_string()),
             text: "申請は役場窓口で行います。".to_string(),
