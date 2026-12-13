@@ -9,6 +9,8 @@ use anyhow::{bail, Context, Result};
 use serde_json::{json, Value};
 use std::time::Duration;
 
+use crate::chunker::Chunk;
+
 /// 使うモデル。変えるときは Qdrant のコレクション名・次元数も一緒に変えること。
 pub const MODEL: &str = "bge-m3";
 /// bge-m3 のベクトル次元数（Qdrant コレクションと一致させる）。
@@ -27,7 +29,16 @@ fn ollama_url() -> String {
         .to_string()
 }
 
-/// テキストをベクトルに変換する。入力 1 本につきベクトル 1 本を、同じ順で返す。
+/// チャンクをベクトルに変換する（登録用）。
+/// ベクトルにする文字列は Chunk::embedding_input()（見出し + 本文）。
+/// 入力 1 つにつきベクトル 1 本を、同じ順で返す。
+pub async fn embed_chunks(chunks: &[Chunk]) -> Result<Vec<Vec<f32>>> {
+    let inputs: Vec<String> = chunks.iter().map(Chunk::embedding_input).collect();
+    embed(&inputs).await
+}
+
+/// テキストをベクトルに変換する（検索の質問用）。入力 1 本につきベクトル 1 本を、同じ順で返す。
+/// 登録は embed_chunks を使うこと。どちらも最終的にこの関数を通る。
 pub async fn embed(texts: &[String]) -> Result<Vec<Vec<f32>>> {
     if texts.is_empty() {
         return Ok(Vec::new());
