@@ -26,11 +26,15 @@ use tokio_stream::wrappers::ReceiverStream;
 use tower_http::cors::CorsLayer;
 use sqlx::{SqlitePool, pool};
 use sqlite::DocRecord;
-use qdrant_client::Qdrant;  
+use qdrant_client::Qdrant;
 use serde_json::json;
 
 const MAC_QUESTION_CHARS: usize = 500; // 入力テキスト制限
 const SEARCH_LIMIT: u64 = 5; // 検索件数制限値
+const MAX_DOC_TITLE_CHARS: usize = 100;
+const MAX_CIRCULAR_TITLE_CHARS: usize = 100;
+const MAX_CIRCULAR_CONTENT_CHARS: usize = 2000;
+const MAX_DOC_CONTENT_CHARS: usize = 2000;
 
 
 //INFO 構造体定義
@@ -65,7 +69,7 @@ struct appState {
     score_thd: f32,
 }
 
-//INFO ここからmain処理だよ～
+//INFO ここからmain処理
 
 async fn send_sse_err(
     tx: &mpsc::Sender<Result<Event, Infallible>>,
@@ -75,7 +79,7 @@ async fn send_sse_err(
     // dataの結果に対して、unwrap -> panicならerror, 成功ならdone
     let _ = tx.send(Ok(Event::default().event("error").data(data))).await;
     let _ = tx.send(Ok(Event::default().event("done").data("{}"))).await;
-    
+
 }
 
 async fn send_sse_not_found(
@@ -92,7 +96,7 @@ async fn send_sse_not_found(
     // success
     let _ = tx
         .send(Ok(Event::default().event("done").data("{}"))).await;
-    
+
 }
 
 //INFO 1. POST /api/chat: sse straming
@@ -172,7 +176,7 @@ async fn chat_handler(
 async fn create_doc_handler(
         State(state): State<appState>,
         mut multipart: Multipart,
-    ) -> Result<Json<DocCreateRes>, StatusCode> {
+    ) -> Result<Json<DocCreateRes>, (StatusCode, Json<serde_json::Value>> {
     // 各データの定義(上書き可変数)
     let mut title = String::new();
     let mut category = String::new();
@@ -203,13 +207,38 @@ async fn create_doc_handler(
     }
     println!("schedule: {}", schedule);
 
-    if title.is_empty() || category.is_empty() {
-        println!("BAD REQUEST: title or category are empty.");
-        return  Err(StatusCode::BAD_REQUEST);
-    }
+    if title.trim().is_empty() || category.trim().is_empty() {
+            println!("BAD REQUEST: title or category are empty.");
+            return Err((
+                StatusCode::BAD_REQUEST,
+                Json(json!({
+                    "error": {
+                        "code": "missing_title_or_category",
+                        "message": "empty title or category or either of them"
+                    }
+                })),
+            ));
+        }
+
+        let (max_title, max_content) = match category.as_str() {
+            "circular" | "回覧板" => (MAX_CIRCULAR_TITLE_CHARS, MAX_CIRCULAR_CONTENT_CHARS),
+            _ => (MAX_DOC_TITLE_CHARS, MAX_DOC_CONTENT_CHARS)
+        };
+
+        if title.chars().count() > max_title {
+            return Err((
+                StatusCode::BAD_REQUEST,
+                Json(json!({
+                    "error" {
+                        "code": "title_too_long",
+                        "message": "title is too long"
+                    }
+                    }))
+            ))
+        }
 
     let new_id = sqlite::insert_doc(
-        &state.db, 
+        &state.db,
         &title,
         &category,
         content.as_deref(),
@@ -223,7 +252,7 @@ async fn create_doc_handler(
         println!("database insert error: {}", e);
         StatusCode::INTERNAL_SERVER_ERROR
     })?;
-    
+
     println!("registration complete!: iD {}", new_id);
 
     Ok(Json(DocCreateRes { id: new_id, status: "pending".to_string(), }))
@@ -288,12 +317,12 @@ async fn main() {
         chat_model,
         score_thd,
     };
-    
-    
+
+
     let admin_routes = Router::new()
         .route("/docs", post(create_doc_handler).get(list_doc_handler))
         .route("/docs/{id}", delete(delete_doc_handler))
-        .route("/pdf-to-md", post(pdf_to_md::upload_pdf)) 
+        .route("/pdf-to-md", post(pdf_to_md::upload_pdf))
         .layer(DefaultBodyLimit::max(20 * 1024 * 1024));
 
     let app = Router::new()
@@ -302,7 +331,7 @@ async fn main() {
         .with_state(state)
         .layer(CorsLayer::permissive());
 
-    
+
     // start up Docker
     let addr = SocketAddr::from(([0, 0, 0, 0], 8080));
     println!("backed server running on http://{}", addr);
