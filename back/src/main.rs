@@ -176,7 +176,7 @@ async fn chat_handler(
 async fn create_doc_handler(
         State(state): State<appState>,
         mut multipart: Multipart,
-    ) -> Result<Json<DocCreateRes>, (StatusCode, Json<serde_json::Value>> {
+    ) -> Result<Json<DocCreateRes>, (StatusCode, Json<serde_json::Value>)> {
     // 各データの定義(上書き可変数)
     let mut title = String::new();
     let mut category = String::new();
@@ -226,15 +226,29 @@ async fn create_doc_handler(
         };
 
         if title.chars().count() > max_title {
-            return Err((
-                StatusCode::BAD_REQUEST,
-                Json(json!({
-                    "error" {
-                        "code": "title_too_long",
-                        "message": "title is too long"
-                    }
-                    }))
-            ))
+                    return Err((
+                        StatusCode::BAD_REQUEST,
+                        Json(json!({
+                            "error": {
+                                "code": "title_too_long",
+                                "message": "title is too long"
+                            }
+                        })),
+                    ));
+                }
+
+        if let Some(ref text) = content {
+            if text.chars().count() > max_content {
+                return Err((
+                    StatusCode::BAD_REQUEST,
+                    Json(json!({
+                       "error": {
+                           "code": "content_too_long",
+                           "message": "content is too long"
+                       } 
+                    })),
+                ));
+            }
         }
 
     let new_id = sqlite::insert_doc(
@@ -250,7 +264,15 @@ async fn create_doc_handler(
     // error出力
     .map_err(|e| {
         println!("database insert error: {}", e);
-        StatusCode::INTERNAL_SERVER_ERROR
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({
+                "error": {
+                    "code": "failed_regist_ref",
+                    "message": "failed to regist reference"
+                }
+            })),
+        )
     })?;
 
     println!("registration complete!: iD {}", new_id);
@@ -339,3 +361,4 @@ async fn main() {
     let Listener = tokio::net::TcpListener::bind(addr).await.unwrap(); // ポート開放を行い、外部からTCP接続を受け入れる。失敗時はpanic(unwrap())で終了
     axum::serve(Listener, app).await.unwrap(); // listnerが接続を受け付けるたびにapp内の適切な関数へ処理を振り分ける
 }
+
