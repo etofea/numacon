@@ -1,7 +1,7 @@
 
 /* =========================================================
    ぬまコン JavaScript
-   画面切り替え・チャット・回覧板管理
+   画面切り替え・チャット・掲示板管理
    JSのコードは、HTMLの構造に依存しているため、HTMLを変更した場合は
     JSも修正する必要があります。
     変えたくないです：：
@@ -82,15 +82,15 @@ textBackBtn.addEventListener('click', () => {
     showScreen(homeScreen);
 });
 
-// 回覧板一覧を開く
+// 掲示板一覧を開く
 noticeListBtn.addEventListener('click', event => {
     event.preventDefault();
 
-    renderNotices();
+    loadNotices();
     showScreen(noticeListScreen);
 });
 
-// 回覧板一覧から戻る
+// 掲示板一覧から戻る
 noticeListBackBtn.addEventListener('click', () => {
     showScreen(homeScreen);
 });
@@ -369,14 +369,14 @@ chatInput.addEventListener('keydown', event => {
     }
 });
 /* =========================================================
-   ④ 回覧板データの読み込み（API連携）
+   ④ 掲示板データの読み込み（API連携）
    GET /api/notices から取得する
 ========================================================= */
 
-// 回覧板データ
+// 掲示板データ
 let notices = [];
 
-// サーバー（SQLite）から回覧板一覧を読み込む
+// サーバー（SQLite）から掲示板一覧を読み込む
 async function loadNotices() {
     try {
         const res = await fetch('/api/notices');
@@ -397,7 +397,7 @@ async function loadNotices() {
             updatedAt: n.updated_at || ''
         }));
     } catch (error) {
-        console.error('回覧板データの読み込みに失敗しました。', error);
+        console.error('掲示板データの読み込みに失敗しました。', error);
         notices = [];
     }
 
@@ -405,7 +405,7 @@ async function loadNotices() {
 }
 
 /* =========================================================
-   ⑤ 回覧板一覧の表示
+   ⑤ 掲示板一覧の表示
    カード型UI（バッジ＋日付・タイトル・本文抜粋）＆絞り込み対応
 ========================================================= */
 
@@ -475,7 +475,7 @@ function renderNotices() {
         if (notices.length === 0) {
             const emptyMessage = document.createElement('p');
             emptyMessage.className = 'empty-message';
-            emptyMessage.textContent = '現在、回覧板はありません。';
+            emptyMessage.textContent = '現在、掲示板はありません。';
             homeList.appendChild(emptyMessage);
         } else {
             notices.slice(0, 3).forEach(notice => {
@@ -493,7 +493,7 @@ function renderNotices() {
         if (filtered.length === 0) {
             const emptyMessage = document.createElement('p');
             emptyMessage.className = 'empty-message';
-            emptyMessage.textContent = '該当する回覧板はありません。';
+            emptyMessage.textContent = '該当する掲示板はありません。';
             fullList.appendChild(emptyMessage);
         } else {
             filtered.forEach(notice => {
@@ -514,7 +514,7 @@ document.querySelectorAll('.filter-tab').forEach(tab => {
 
 
 /* =========================================================
-   ⑥ 回覧板の詳細表示
+   ⑥ 掲示板の詳細表示
    本文と写真を表示する
 ========================================================= */
 
@@ -572,7 +572,7 @@ loadNotices();
    添付画像・PDFタップ拡大 ＆ マイクぼわぼわ切り替え
 ========================================================= */
 
-// ① 回覧板詳細の画像・PDFをタップしたら拡大（PDFなら別タブ）で開く
+// ① 掲示板詳細の画像・PDFをタップしたら拡大（PDFなら別タブ）で開く
 const detailPhotoEl = document.getElementById('detailPhoto');
 const imageModal = document.getElementById('imageModal');
 const modalImage = document.getElementById('modalImage');

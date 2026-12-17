@@ -1,7 +1,7 @@
 /* =========================================================
    ぬまコン 管理者画面 JavaScript (admin.js)
    行政資料の「API連携（追加・一覧表示・処理状態の自動更新・削除）」と
-   回覧板の「API連携（追加・編集・一覧表示・削除）」を行う処理
+   掲示板の「API連携（追加・編集・一覧表示・削除）」を行う処理
 ========================================================= */
 
 // =========================================================
@@ -9,9 +9,9 @@
 // =========================================================
 // アップロードできるファイルの上限サイズ（バイト単位で計算）
 const MAX_DOC_SIZE = 20 * 1024 * 1024;   // 行政資料: 20MB
-const MAX_PHOTO_SIZE = 8 * 1024 * 1024;  // 回覧板写真: 8MB
+const MAX_PHOTO_SIZE = 8 * 1024 * 1024;  // 掲示板写真: 8MB
 
-// 回覧板APIの接続先URL
+// 掲示板APIの接続先URL
 const NOTICE_PUBLIC_API = '/api/notices';
 const NOTICE_ADMIN_API = '/api/admin/notices';
 
@@ -264,9 +264,9 @@ function renderDocs(docs) {
 }
 
 // ==========================================
-// 3. 回覧板の追加・編集・一覧・削除（API連携）
+// 3. 掲示板の追加・編集・一覧・削除（API連携）
 // ==========================================
-// HTMLから回覧板フォームやプレビュー用の要素を取得
+// HTMLから掲示板フォームやプレビュー用の要素を取得
 const noticeForm = document.getElementById('noticeForm');
 const noticeId = document.getElementById('noticeId');
 const noticeType = document.getElementById('noticeType');
@@ -292,10 +292,10 @@ function getTodayString() {
 // 選択・縮小された画像データを一時的に入れる変数
 let currentPhoto = '';
 
-// 読み込んだ回覧板データを入れておく変数
+// 読み込んだ掲示板データを入れておく変数
 let notices = [];
 
-// サーバー（SQLite）から回覧板一覧を読み込む関数
+// サーバー（SQLite）から掲示板一覧を読み込む関数
 async function loadNotices() {
     try {
         const res = await fetch(NOTICE_PUBLIC_API, { method: 'GET' });
@@ -317,16 +317,16 @@ async function loadNotices() {
         }));
         renderAdminNotices();
     } catch (err) {
-        console.error('回覧板一覧の取得エラー:', err);
+        console.error('掲示板一覧の取得エラー:', err);
         adminNoticeList.replaceChildren();
         const msg = document.createElement('p');
         msg.className = 'empty-message';
-        msg.textContent = `回覧板一覧を取得できませんでした（${err.message}）。`;
+        msg.textContent = `掲示板一覧を取得できませんでした（${err.message}）。`;
         adminNoticeList.appendChild(msg);
     }
 }
 
-// 回覧板の入力フォームを新規追加モードに戻す関数
+// 掲示板の入力フォームを新規追加モードに戻す関数
 function resetNoticeForm() {
     noticeForm.reset();
     noticeId.value = '';
@@ -336,8 +336,8 @@ function resetNoticeForm() {
     currentPhoto = '';
     photoPreview.removeAttribute('src');
     photoPreviewArea.style.display = 'none';
-    adminFormHeading.textContent = '📋 回覧板の追加';
-    saveNoticeBtn.textContent = '回覧板を登録する';
+    adminFormHeading.textContent = '📋 掲示板の追加';
+    saveNoticeBtn.textContent = '掲示板を登録する';
     cancelEditBtn.style.display = 'none';
 }
 
@@ -396,7 +396,7 @@ cancelEditBtn.addEventListener('click', () => {
     switchTab('tab-list-notice');
 });
 
-// 「回覧板を登録する」ボタンが押されたときの処理
+// 「掲示板を登録する」ボタンが押されたときの処理
 noticeForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const title = noticeTitleInput.value.trim();
@@ -440,9 +440,9 @@ noticeForm.addEventListener('submit', async (e) => {
 
         await loadNotices();
         resetNoticeForm();
-        alert(editingId ? '回覧板を更新しました。' : '回覧板を登録しました。');
+        alert(editingId ? '掲示板を更新しました。' : '掲示板を登録しました。');
     } catch (err) {
-        console.error('回覧板保存エラー:', err);
+        console.error('掲示板保存エラー:', err);
         alert(`保存に失敗しました: ${err.message}`);
     } finally {
         saveNoticeBtn.disabled = false;
@@ -450,11 +450,11 @@ noticeForm.addEventListener('submit', async (e) => {
     }
 });
 
-// 登録済みの回覧板を画面に一覧表示する関数
+// 登録済みの掲示板を画面に一覧表示する関数
 function renderAdminNotices() {
     adminNoticeList.replaceChildren();
     if (notices.length === 0) {
-        adminNoticeList.innerHTML = '<p class="empty-message">登録済みの回覧板はありません。</p>';
+        adminNoticeList.innerHTML = '<p class="empty-message">登録済みの掲示板はありません。</p>';
         return;
     }
     // 登録されている件数分だけカードを作って画面に並べる
@@ -477,7 +477,7 @@ function renderAdminNotices() {
         editBtn.type = 'button';
         editBtn.textContent = '編集';
         editBtn.addEventListener('click', () => {
-            // 選んだ回覧板の内容を入力フォームにセットする
+            // 選んだ掲示板の内容を入力フォームにセットする
             noticeId.value = notice.id;
             noticeType.value = notice.type;
             noticeTitleInput.value = notice.title;
@@ -497,7 +497,7 @@ function renderAdminNotices() {
             }
 
             // フォームの見出しやボタンを「編集モード」の見た目に変える
-            adminFormHeading.textContent = '📋 回覧板を編集';
+            adminFormHeading.textContent = '📋 掲示板を編集';
             saveNoticeBtn.textContent = '変更を保存';
             cancelEditBtn.style.display = 'inline-block';
             switchTab('tab-add-notice');// 入力フォームのタブに自動移動
@@ -525,7 +525,7 @@ function renderAdminNotices() {
                 if (noticeId.value === String(notice.id)) resetNoticeForm();
                 await loadNotices();
             } catch (err) {
-                console.error('回覧板削除エラー:', err);
+                console.error('掲示板削除エラー:', err);
                 alert(`削除に失敗しました: ${err.message}`);
                 deleteBtn.disabled = false;
                 deleteBtn.textContent = '削除';

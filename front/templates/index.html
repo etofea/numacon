@@ -15,8 +15,8 @@
          ④ ホーム画面
          ⑤ 音声検索画面
          ⑥ テキスト検索画面
-         ⑦ 回覧板一覧画面
-         ⑧ 回覧板詳細画面
+         ⑦ 掲示板一覧画面
+         ⑧ 掲示板詳細画面
          ⑨ JavaScriptファイルの読み込み
          test
     ====================================================== -->
@@ -96,16 +96,16 @@
 
             </div>
 
-            <!-- 回覧板・お知らせ -->
+            <!-- 掲示板・お知らせ -->
             <section class="notice-board">
                 <div class="notice-board-header">
-                    <h2>回覧板</h2>
+                    <h2>掲示板</h2>
                     <a href="#" id="noticeListBtn" class="notice-all-link">
                         一覧を見る →
                     </a>
                 </div>
 
-                <!-- JavaScriptでカード型の回覧板を表示 -->
+                <!-- JavaScriptでカード型の掲示板を表示 -->
                 <div class="notice-list"></div>
             </section>
 
@@ -240,7 +240,7 @@
 
 
         <!-- =================================================
-             ⑦ 回覧板一覧画面
+             ⑦ 掲示板一覧画面
         ================================================== -->
         <section
             id="noticeListScreen"
@@ -259,11 +259,11 @@
                     ← 戻る
                 </button>
 
-                <h2>回覧板一覧</h2>
+                <h2>掲示板一覧</h2>
 
             </header>
 
-            <!-- 回覧板一覧 -->
+            <!-- 掲示板一覧 -->
             <div class="content-area">
                 <div class="notice-board-list-page">
                     <div class="notice-list-intro">
@@ -286,7 +286,7 @@
 
 
         <!-- =================================================
-             ⑧ 回覧板詳細画面
+             ⑧ 掲示板詳細画面
         ================================================== -->
         <section
             id="noticeDetailScreen"
@@ -305,7 +305,7 @@
                     ← 戻る
                 </button>
 
-                <h2>回覧板の詳細</h2>
+                <h2>掲示板の詳細</h2>
 
             </header>
 
@@ -337,7 +337,7 @@
                     >
                         <img
                             id="detailPhoto"
-                            alt="回覧板の写真"
+                            alt="掲示板の写真"
                         >
                     </div>
                 </article>
@@ -347,7 +347,7 @@
 
     </main>
 
-    <!-- 回覧板の添付画像タップ拡大用モーダル -->
+    <!-- 掲示板の添付画像タップ拡大用モーダル -->
     <div id="imageModal" class="image-modal" style="display: none;">
         <button type="button" id="closeImageModal" class="image-modal-close">× 閉じる</button>
         <img id="modalImage" alt="拡大画像">

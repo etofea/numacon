@@ -29,7 +29,7 @@
                 </button>
                 <button type="button" class="admin-tab-btn" data-target="tab-add-notice">
                     <span class="material-symbols-outlined">edit_note</span>
-                    回覧板を追加
+                    掲示板を追加
                 </button>
 
                 <p class="sidebar-group-title" style="margin-top: 24px;">データの管理</p>
@@ -39,7 +39,7 @@
                 </button>
                 <button type="button" class="admin-tab-btn" data-target="tab-list-notice">
                     <span class="material-symbols-outlined">list_alt</span>
-                    回覧板の一覧・削除
+                    掲示板の一覧・削除
                 </button>
             </aside>
 
@@ -90,9 +90,9 @@
                     </form>
                 </section>
 
-                <!-- ② 回覧板を追加・編集 -->
+                <!-- ② 掲示板を追加・編集 -->
                 <section id="tab-add-notice" class="admin-tab-content" style="display: none;">
-                    <h3 id="adminFormHeading">📋 新しい回覧板を追加</h3>
+                    <h3 id="adminFormHeading">📋 新しい掲示板を追加</h3>
                     <form id="noticeForm" class="admin-pc-form">
                         <input type="hidden" id="noticeId">
 
@@ -131,7 +131,7 @@
                         </div>
 
                         <div class="admin-form-buttons">
-                            <button type="submit" id="saveNoticeBtn" style="background-color: #d1f7f9;">回覧板を登録する</button>
+                            <button type="submit" id="saveNoticeBtn" style="background-color: #d1f7f9;">掲示板を登録する</button>
                             <button type="button" id="cancelEditBtn" style="display: none;">編集をキャンセル</button>
                         </div>
                     </form>
@@ -143,9 +143,9 @@
                     <div id="adminDocList" class="admin-notice-list"></div>
                 </section>
 
-                <!-- ④ 回覧板の一覧・削除 -->
+                <!-- ④ 掲示板の一覧・削除 -->
                 <section id="tab-list-notice" class="admin-tab-content" style="display: none;">
-                    <h3>🗑️ 登録済みの回覧板一覧</h3>
+                    <h3>🗑️ 登録済みの掲示板一覧</h3>
                     <div id="adminNoticeList" class="admin-notice-list"></div>
                 </section>
 
