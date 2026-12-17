@@ -662,3 +662,32 @@ if (voiceMicButton) {
         voiceMicButton.classList.toggle('listening');
     });
 }
+
+/* =========================================================
+   文字の大きさ切り替え（localStorageで保持）
+========================================================= */
+const FONT_SIZE_KEY = 'numacon_font_size';
+const fontSizeButtons = document.querySelectorAll('.font-size-btn');
+
+function applyFontSize(size) {
+    document.body.classList.remove('font-size-small', 'font-size-medium', 'font-size-large');
+    document.body.classList.add(`font-size-${size}`);
+
+    fontSizeButtons.forEach(btn => {
+        const isActive = btn.dataset.size === size;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
+    });
+
+    localStorage.setItem(FONT_SIZE_KEY, size);
+}
+
+fontSizeButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+        applyFontSize(btn.dataset.size);
+    });
+});
+
+// 初期読み込み（保存がなければ「中」）
+const savedFontSize = localStorage.getItem(FONT_SIZE_KEY) || 'medium';
+applyFontSize(savedFontSize);

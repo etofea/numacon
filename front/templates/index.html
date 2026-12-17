@@ -33,7 +33,7 @@
     <!-- 丸ゴシック -->
     <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
     
-    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/style.css?v=3">
 </head>
 
 <body>
@@ -44,7 +44,18 @@
         <header class="logo-area global-logo-header">
             <span class="town-name">北海道沼田町</span>
             <img src="/static/images/logo.png" alt="ぬまコン" class="logo-img">
-            <span class="sub-title">沼田町の「知りたい」が<br>すぐ見つかる</span>
+
+            <!-- ★右側の文字とボタンを縦にまとめる -->
+            <div class="header-right">
+                <span class="sub-title">沼田町の「知りたい」が<br>すぐ見つかる</span>
+
+                <div class="font-size-controls" aria-label="文字の大きさ切り替え">
+                    <span class="font-size-label">文字</span>
+                    <button type="button" class="font-size-btn" data-size="small">小</button>
+                    <button type="button" class="font-size-btn active" data-size="medium">中</button>
+                    <button type="button" class="font-size-btn" data-size="large">大</button>
+                </div>
+            </div>
         </header>
 
         <!-- =================================================
@@ -342,7 +353,7 @@
         <img id="modalImage" alt="拡大画像">
     </div>
 
-    <script src="/static/script.js"></script>
+    <script src="/static/script.js?v=2"></script>
 
 </body>
 </html>
