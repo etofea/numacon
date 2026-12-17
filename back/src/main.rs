@@ -4,6 +4,7 @@ mod chunker;
 mod embedding;
 mod qdrant;
 mod rag;
+mod notices;
 
 use axum::{
     Json, Router, extract::{
@@ -14,7 +15,7 @@ use axum::{
             KeepAlive,
             Sse
         },
-    }, routing::{delete, post},
+    }, routing::{delete, get, post, put},
 };
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
@@ -62,8 +63,8 @@ struct DocCreateRes {
 
 #[derive(Clone)]
 //アプリケーションの状態
-struct appState {
-    db: SqlitePool,
+pub struct appState {
+    pub db: SqlitePool,
     qdrant: Arc<Qdrant>,
     chat_model: String,
     score_thd: f32,
@@ -344,11 +345,17 @@ async fn main() {
     let admin_routes = Router::new()
         .route("/docs", post(create_doc_handler).get(list_doc_handler))
         .route("/docs/{id}", delete(delete_doc_handler))
+        .route("/notices", post(notices::create_notice_handler))
+        .route(
+            "/notices/{id}",
+            put(notices::update_notice_handler).delete(notices::delete_notice_handler),
+        )
         .route("/pdf-to-md", post(pdf_to_md::upload_pdf))
         .layer(DefaultBodyLimit::max(20 * 1024 * 1024));
 
     let app = Router::new()
         .route("/api/chat", post(chat_handler)) // FIXME
+        .route("/api/notices", get(notices::list_notices_handler))
         .nest("/api/admin", admin_routes)
         .with_state(state)
         .layer(CorsLayer::permissive());

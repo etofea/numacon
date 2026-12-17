@@ -1,7 +1,7 @@
 /* =========================================================
    ぬまコン 管理者画面 JavaScript (admin.js)
    行政資料の「API連携（追加・一覧表示・処理状態の自動更新・削除）」と
-   回覧板の「追加・編集・一覧表示・削除」を行う処理
+   回覧板の「API連携（追加・編集・一覧表示・削除）」を行う処理
 ========================================================= */
 
 // =========================================================
@@ -11,8 +11,9 @@
 const MAX_DOC_SIZE = 20 * 1024 * 1024;   // 行政資料: 20MB
 const MAX_PHOTO_SIZE = 8 * 1024 * 1024;  // 回覧板写真: 8MB
 
-// ブラウザの保存領域にデータを保存するときの名前（回覧板はプロトタイプ段階のためlocalStorage）
-const NOTICE_STORAGE_KEY = 'numacon_notices';
+// 回覧板APIの接続先URL
+const NOTICE_PUBLIC_API = '/api/notices';
+const NOTICE_ADMIN_API = '/api/admin/notices';
 
 // 行政資料APIの接続先URLと、処理状態を自動更新する間隔
 const DOC_API_BASE = '/api/admin/docs';
@@ -54,6 +55,9 @@ function switchTab(targetId) {
     } else {
         // 別のタブに移ったら無駄な通信を防ぐために自動更新を止める
         stopDocPolling();
+        if (targetId === 'tab-list-notice') {
+            loadNotices();
+        }
     }
 }
 
@@ -108,10 +112,9 @@ docForm.addEventListener('submit', async (e) => {
     formData.append('title', document.getElementById('docTitle').value.trim());
     formData.append('category', document.getElementById('docCategory').value);
     formData.append('content', document.getElementById('docContent').value.trim());
-        if (file) {
+    if (file) {
         formData.append('file', file);
     }
-
     formData.append('schedule', document.getElementById('docSchedule').value);
     formData.append('publish', document.getElementById('docPublish').value);
 
@@ -261,7 +264,7 @@ function renderDocs(docs) {
 }
 
 // ==========================================
-// 3. 回覧板の追加・編集・一覧・削除
+// 3. 回覧板の追加・編集・一覧・削除（API連携）
 // ==========================================
 // HTMLから回覧板フォームやプレビュー用の要素を取得
 const noticeForm = document.getElementById('noticeForm');
@@ -289,26 +292,37 @@ function getTodayString() {
 // 選択・縮小された画像データを一時的に入れる変数
 let currentPhoto = '';
 
-// 保存済みの回覧板データをブラウザから読み込む関数
-function loadNotices() {
-    try {
-        return JSON.parse(localStorage.getItem(NOTICE_STORAGE_KEY) || '[]');
-    } catch (e) {
-        return [];
-    }
-}
+// 読み込んだ回覧板データを入れておく変数
+let notices = [];
 
-// 読み込んだ回覧板データを変数に入れておく
-let notices = loadNotices();
-
-// 回覧板データをブラウザに保存する関数
-function saveNotices() {
+// サーバー（SQLite）から回覧板一覧を読み込む関数
+async function loadNotices() {
     try {
-        localStorage.setItem(NOTICE_STORAGE_KEY, JSON.stringify(notices));
-        return true;
-    } catch (e) {
-        alert('保存できませんでした。写真のサイズが大きすぎる可能性があります。');
-        return false;
+        const res = await fetch(NOTICE_PUBLIC_API, { method: 'GET' });
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        const list = Array.isArray(data.notices) ? data.notices : [];
+
+        notices = list.map(n => ({
+            id: n.id,
+            type: n.type || 'お知らせ',
+            title: n.title || '',
+            content: n.body || '',
+            photo: n.photo || '',
+            publish: n.publish || '',
+            createdAt: n.created_at || '',
+            updatedAt: n.updated_at || ''
+        }));
+        renderAdminNotices();
+    } catch (err) {
+        console.error('回覧板一覧の取得エラー:', err);
+        adminNoticeList.replaceChildren();
+        const msg = document.createElement('p');
+        msg.className = 'empty-message';
+        msg.textContent = `回覧板一覧を取得できませんでした（${err.message}）。`;
+        adminNoticeList.appendChild(msg);
     }
 }
 
@@ -316,7 +330,9 @@ function saveNotices() {
 function resetNoticeForm() {
     noticeForm.reset();
     noticeId.value = '';
-    noticePublishInput.value = getTodayString();
+    if (typeof noticePublishInput !== 'undefined' && noticePublishInput) {
+        noticePublishInput.value = getTodayString();
+    }
     currentPhoto = '';
     photoPreview.removeAttribute('src');
     photoPreviewArea.style.display = 'none';
@@ -381,42 +397,57 @@ cancelEditBtn.addEventListener('click', () => {
 });
 
 // 「回覧板を登録する」ボタンが押されたときの処理
-noticeForm.addEventListener('submit', (e) => {
+noticeForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const title = noticeTitleInput.value.trim();
-    const content = noticeContentInput.value.trim();
-    if (!title || !content) return;
+    const body = noticeContentInput.value.trim();
+    if (!title || !body) return;
 
-const editingId = noticeId.value;
-    const prev = [...notices]; // 保存失敗時に元に戻せるようバックアップ
-    const publish = noticePublishInput.value || getTodayString();
+    const editingId = noticeId.value;
+    const publish = (typeof noticePublishInput !== 'undefined' && noticePublishInput)
+        ? (noticePublishInput.value || getTodayString())
+        : getTodayString();
 
-    if (editingId) {
-        // 【編集モード】すでに存在するデータを上書き更新する
-        const idx = notices.findIndex(n => n.id === editingId);
-        if (idx !== -1) {
-            notices[idx] = { ...notices[idx], type: noticeType.value, title, content, publish, photo: currentPhoto };
-        }
-    } else {
-        // 【新規追加モード】新しいデータを配列の先頭に追加する
-        notices.unshift({
-            id: `notice-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-            type: noticeType.value,
-            title,
-            content,
-            publish,
-            photo: currentPhoto
+    const payload = {
+        type: noticeType.value,
+        title,
+        body,
+        photo: currentPhoto || null,
+        publish
+    };
+
+    saveNoticeBtn.disabled = true;
+    const originalText = saveNoticeBtn.textContent;
+    saveNoticeBtn.textContent = '送信中…';
+
+    try {
+        const url = editingId
+            ? `${NOTICE_ADMIN_API}/${encodeURIComponent(editingId)}`
+            : NOTICE_ADMIN_API;
+        const method = editingId ? 'PUT' : 'POST';
+
+        const res = await fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
         });
-    }
-    // 保存に失敗したらデータを元に戻して中断
-    if (!saveNotices()) {
-        notices = prev;
-        return;
-    }
 
-    renderAdminNotices();
-    resetNoticeForm();
-    alert(editingId ? '回覧板を更新しました。' : '回覧板を登録しました。');
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            const errMsg = errData?.error?.message || `HTTP ${res.status}`;
+            throw new Error(errMsg);
+        }
+
+        await loadNotices();
+        resetNoticeForm();
+        alert(editingId ? '回覧板を更新しました。' : '回覧板を登録しました。');
+    } catch (err) {
+        console.error('回覧板保存エラー:', err);
+        alert(`保存に失敗しました: ${err.message}`);
+    } finally {
+        saveNoticeBtn.disabled = false;
+        saveNoticeBtn.textContent = originalText;
+    }
 });
 
 // 登録済みの回覧板を画面に一覧表示する関数
@@ -451,7 +482,9 @@ function renderAdminNotices() {
             noticeType.value = notice.type;
             noticeTitleInput.value = notice.title;
             noticeContentInput.value = notice.content;
-            noticePublishInput.value = notice.publish || getTodayString();
+            if (typeof noticePublishInput !== 'undefined' && noticePublishInput) {
+                noticePublishInput.value = notice.publish || getTodayString();
+            }
             currentPhoto = notice.photo || '';
             noticePhotoInput.value = '';
 
@@ -475,13 +508,28 @@ function renderAdminNotices() {
         deleteBtn.type = 'button';
         deleteBtn.className = 'delete-button';
         deleteBtn.textContent = '削除';
-        deleteBtn.addEventListener('click', () => {
+        deleteBtn.addEventListener('click', async () => {
             if (!confirm(`「${notice.title}」を削除しますか？`)) return;
-            notices = notices.filter(n => n.id !== notice.id);
-            saveNotices();
-            // もし削除したデータを編集中だったらフォームもリセット
-            if (noticeId.value === notice.id) resetNoticeForm();
-            renderAdminNotices();
+
+            deleteBtn.disabled = true;
+            deleteBtn.textContent = '削除中…';
+
+            try {
+                const res = await fetch(`${NOTICE_ADMIN_API}/${encodeURIComponent(notice.id)}`, {
+                    method: 'DELETE'
+                });
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`);
+                }
+                // もし削除したデータを編集中だったらフォームもリセット
+                if (noticeId.value === String(notice.id)) resetNoticeForm();
+                await loadNotices();
+            } catch (err) {
+                console.error('回覧板削除エラー:', err);
+                alert(`削除に失敗しました: ${err.message}`);
+                deleteBtn.disabled = false;
+                deleteBtn.textContent = '削除';
+            }
         });
 
         buttons.append(editBtn, deleteBtn);
@@ -493,7 +541,7 @@ function renderAdminNotices() {
 // =========================================================
 // 4. ページ読み込み時の初期表示
 // =========================================================
-// 画面を開いた瞬間に、保存済みの回覧板を一覧に表示する
-
-noticePublishInput.value = getTodayString();
-renderAdminNotices();
+if (typeof noticePublishInput !== 'undefined' && noticePublishInput) {
+    noticePublishInput.value = getTodayString();
+}
+loadNotices();

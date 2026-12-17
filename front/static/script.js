@@ -368,93 +368,41 @@ chatInput.addEventListener('keydown', event => {
         sendMessage();
     }
 });
-
 /* =========================================================
-   ④ 回覧板データの保存・読み込み
-   localStorageを使用する
+   ④ 回覧板データの読み込み（API連携）
+   GET /api/notices から取得する
 ========================================================= */
 
-const STORAGE_KEY = 'numacon_notices';
-
-/*
- * 初回起動時のデータをHTMLから取得する。
- * localStorageに保存済みのデータがある場合は、
- * そちらを優先する。
- */
-function getInitialNotices() {
-    const existingItems = document.querySelectorAll(
-        '#noticeListScreen .notice-item.clickable'
-    );
-
-    return Array.from(existingItems).map((item, index) => ({
-        id: `initial-${index}`,
-
-        type:
-            item.querySelector('.badge')?.textContent.trim()
-            || 'お知らせ',
-
-        title:
-            item.getAttribute('data-title')
-            || item.querySelector('.notice-title')?.textContent.trim()
-            || 'お知らせ',
-
-        content:
-            item.getAttribute('data-content') || '',
-
-        photo: ''
-    }));
-}
-
-// 保存済みデータを読み込む
-function loadNotices() {
-    try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-
-        if (saved !== null) {
-            const parsed = JSON.parse(saved);
-
-            if (Array.isArray(parsed)) {
-                return parsed;
-            }
-        }
-    } catch (error) {
-        console.error(
-            '回覧板データの読み込みに失敗しました。',
-            error
-        );
-    }
-
-    return getInitialNotices();
-}
-
 // 回覧板データ
-let notices = loadNotices();
+let notices = [];
 
-// localStorageに保存する
-function saveNotices() {
+// サーバー（SQLite）から回覧板一覧を読み込む
+async function loadNotices() {
     try {
-        localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify(notices)
-        );
+        const res = await fetch('/api/notices');
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        const list = Array.isArray(data.notices) ? data.notices : [];
 
-        return true;
+        notices = list.map(n => ({
+            id: n.id,
+            type: n.type || 'お知らせ',
+            title: n.title || '',
+            content: n.body || '',
+            photo: n.photo || '',
+            publish: n.publish || '',
+            createdAt: n.created_at || '',
+            updatedAt: n.updated_at || ''
+        }));
     } catch (error) {
-        alert(
-            '保存できませんでした。\n' +
-            '写真のサイズが大きすぎる可能性があります。\n' +
-            '写真を小さくして、もう一度お試しください。'
-        );
-
-        console.error(
-            '回覧板データの保存に失敗しました。',
-            error
-        );
-
-        return false;
+        console.error('回覧板データの読み込みに失敗しました。', error);
+        notices = [];
     }
-}
 
+    renderNotices();
+}
 
 /* =========================================================
    ⑤ 回覧板一覧の表示
@@ -618,7 +566,7 @@ noticeDetailBackBtn.addEventListener('click', () => {
    保存データを各画面へ反映する
 ========================================================= */
 
-renderNotices();
+loadNotices();
 
 /* =========================================================
    添付画像・PDFタップ拡大 ＆ マイクぼわぼわ切り替え
