@@ -68,6 +68,7 @@ pub struct appState {
     qdrant: Arc<Qdrant>,
     chat_model: String,
     score_thd: f32,
+    pub pdf_dir: std::path::PathBuf,
 }
 
 //INFO ここからmain処理
@@ -185,9 +186,10 @@ async fn create_doc_handler(
     let mut content: Option<String> = None;
     let mut publish = String::new();
     let mut file_name: Option<String> = None;
+    let mut file_bytes: Option<Vec<u8>> = None; // 可変長バイト列
 
     // 入力された情報の登録
-    while let Ok(Some(mut filed)) = multipart.next_field().await {
+    while let Ok(Some(filed)) = multipart.next_field().await { // whileループ中で送信されたファイルを一つずつ取り出し
         let name = filed.name().unwrap_or("").to_string();
         println!("string: {}", name);
         match name.as_str() {
@@ -200,8 +202,23 @@ async fn create_doc_handler(
                 if let Some(fname) = filed.file_name() {
                     file_name = Some(fname.to_string());
                 }
-                //TODO サイズ制限?
-                while let Ok(Some(_chunk)) = filed.chunk().await {} //INFO ファイルを最後まで読み切る(速度低下？)
+                match filed.bytes().await {
+                    Ok(bytes) => {
+                        file_bytes = Some(bytes.to_vec());
+                    }
+                    Err(e) => {
+                        println!("failed to read uploaded file: {}", e);
+                        return Err((
+                            StatusCode::BAD_REQUEST,
+                            Json(json!({
+                                "error": {
+                                    "code": "failed_read_file",
+                                    "message": "failed to read uploaded file"
+                                }
+                            })),
+                        ));
+                    }
+                }
             }
             _ => {}
         }
@@ -252,6 +269,21 @@ async fn create_doc_handler(
             }
         }
 
+    // 拡張子ではなく中身で判定する(PDFは先頭が "%PDF")
+    if let Some(ref bytes) = file_bytes {
+        if !bytes.starts_with(b"%PDF") {
+            return Err((
+                StatusCode::BAD_REQUEST,
+                Json(json!({
+                    "error": {
+                        "code": "invalid_pdf_file",
+                        "message": "uploaded file is not a valid PDF"
+                    }
+                })),
+            ));
+        }
+    }
+
     let new_id = sqlite::insert_doc(
         &state.db,
         &title,
@@ -275,6 +307,23 @@ async fn create_doc_handler(
             })),
         )
     })?;
+
+    if let Some(ref bytes) = file_bytes {
+        let pdf_path = state.pdf_dir.join(format!("{new_id}.pdf"));
+        if let Err(e) = tokio::fs::write(&pdf_path, bytes).await {
+            println!("failed to write pdf file: {}", e);
+            let _ = sqlite::delete_doc(&state.db, new_id).await; // 失敗したらdocからもid削除
+            return Err((
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({
+                    "error": {
+                        "code": "failed_save_pdf",
+                        "message": "failed to save PDF file"
+                    }
+                })),
+            ));
+        }
+    }
 
     println!("registration complete!: iD {}", new_id);
 
@@ -301,15 +350,15 @@ async fn delete_doc_handler(
 ) -> impl IntoResponse {
     match sqlite::delete_doc(&state.db, id).await {
         Ok(true) => {
-            println!("delete docs successfully: id {}", id);
+            println!("docs successfully: id {}", id);
             StatusCode::NO_CONTENT
         }
         Ok(false) => {
-            println!("fucking docs not found: id {}", id);
+            println!("docs not found: id {}", id);
             StatusCode::NOT_FOUND
         }
         Err(e) => {
-            println!("fuckig database delete error: {}", e);
+            println!("database delete error: {}", e);
             StatusCode::INTERNAL_SERVER_ERROR
         }
     }
@@ -320,6 +369,10 @@ async fn delete_doc_handler(
 async fn main() {
 
     let data_dir = std::env::var("DATA_DIR").unwrap_or_else(|_| "./data".to_string());
+    let pdf_dir = std::path::PathBuf::from(&data_dir).join("pdfs");
+    tokio::fs::create_dir_all(&pdf_dir)
+        .await
+        .expect("failed to create pdf directory");
     let db_url = format!("sqlite:{}/numacon.db", data_dir); // db場所の定義
 
     let pool = sqlite::init_db(&db_url)
@@ -339,6 +392,7 @@ async fn main() {
         qdrant,
         chat_model,
         score_thd,
+        pdf_dir,
     };
 
 

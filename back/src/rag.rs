@@ -71,7 +71,7 @@ pub async fn search_relevant_chunks(
   
        let hits = qdrant::search(qdrant_client, query_vec, limit)
            .await
-           .context("くどらんとで！類似度検索に！失敗したよ！！！！")?;
+           .context("failed to similarity search.")?;
 
        Ok(
            hits

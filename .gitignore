@@ -4,3 +4,4 @@ back/target
 .env
 env
 log/
+back/data/
