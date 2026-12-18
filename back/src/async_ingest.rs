@@ -26,6 +26,8 @@ pub fn spawn_ingest(
             Ok(()) => {
                 if let Err(e) = sqlite::update_doc_status(&db, doc_id, DocStatus::Done, None).await {
                     eprintln!("failed to update status to done (doc_id={doc_id}): {e}");
+                }  else {
+                    println!("ingest completed! doc_id: {}", doc_id)
                 }
             }
             Err(e) => {
@@ -35,8 +37,6 @@ pub fn spawn_ingest(
                     sqlite::update_doc_status(&db, doc_id, DocStatus::Failed, Some(&err_msg)).await
                 {
                     eprintln!("failed to update status to failed (doc_id={doc_id}): {db_err}");
-                } else {
-                    println!("ingest completed! doc_id: {}", doc_id)
                 }
             }
         }

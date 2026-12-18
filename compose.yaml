@@ -32,6 +32,7 @@ services:
       - "5001:5001"  #開発中に利用する。本番では削除。
     environment:
       DOCLING_SERVE_ENABLE_UI: "1" #ブラウザで試せるようにする設定
+      DOCLING_SERVE_MAX_SYNC_WAIT: "600"
     restart: unless-stopped
     
   caddy:

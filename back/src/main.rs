@@ -125,7 +125,7 @@ async fn chat_handler(
             Json(json!({
                 "error": {
                     "code": "message_to_long",
-                    "message": format!("質問長すぎンゴね")
+                    "message": format!("question too long")
                 }
             })),
         ));
@@ -206,6 +206,7 @@ async fn create_doc_handler(
                 match filed.bytes().await {
                     Ok(bytes) => {
                         file_bytes = Some(bytes.to_vec());
+                        println!("save recv pdf file successfully");
                     }
                     Err(e) => {
                         println!("failed to read uploaded file: {}", e);
