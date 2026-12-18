@@ -301,15 +301,15 @@ async fn delete_doc_handler(
 ) -> impl IntoResponse {
     match sqlite::delete_doc(&state.db, id).await {
         Ok(true) => {
-            println!("delete docs successfully: id {}", id);
+            println!("docs successfully: id {}", id);
             StatusCode::NO_CONTENT
         }
         Ok(false) => {
-            println!("fucking docs not found: id {}", id);
+            println!("docs not found: id {}", id);
             StatusCode::NOT_FOUND
         }
         Err(e) => {
-            println!("fuckig database delete error: {}", e);
+            println!("database delete error: {}", e);
             StatusCode::INTERNAL_SERVER_ERROR
         }
     }
