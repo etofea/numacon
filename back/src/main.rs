@@ -5,6 +5,7 @@ mod embedding;
 mod qdrant;
 mod rag;
 mod notices;
+mod async_ingest;
 
 use axum::{
     Json, Router, extract::{
@@ -323,6 +324,8 @@ async fn create_doc_handler(
                 })),
             ));
         }
+
+        async_ingest::spawn_ingest(state.db.clone(), Arc::clone(&state.qdrant), new_id, pdf_path);
     }
 
     println!("registration complete!: iD {}", new_id);
