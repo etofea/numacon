@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS chunks (
     text            TEXT NOT NULL,
     page            INTEGER,
     heading         TEXT,
-    embedding_model TEXT
+    embedding_model TEXT,
     FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE CASCADE,
     UNIQUE (document_id, seq)
 );
