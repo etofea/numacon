@@ -85,7 +85,7 @@ fn validate_payload(payload: &NoticePayload) -> Result<(), (StatusCode, Json<ser
     Ok(())
 }
 
-//回覧板一覧の取得
+//掲示板一覧の取得
 pub async fn list_notices_handler(
     State(state): State<appState>,
 ) -> Result<Json<NoticeListRes>, StatusCode> {
@@ -142,7 +142,7 @@ pub async fn create_notice_handler(
             Json(json!({
                 "error": {
                     "code": "failed_create_notice",
-                    "message": "回覧板の登録に失敗しました。"
+                    "message": "掲示板の登録に失敗しました。"
                 }
             })),
         )
@@ -162,7 +162,7 @@ pub async fn create_notice_handler(
     Ok((StatusCode::CREATED, Json(created)))
 }
 
-//回覧板の更新
+//掲示板の更新
 pub async fn update_notice_handler(
     State(state): State<appState>,
     Path(id): Path<i64>,
@@ -200,7 +200,7 @@ pub async fn update_notice_handler(
             Json(json!({
                 "error": {
                     "code": "failed_update_notice",
-                    "message": "回覧板の更新に失敗しました。"
+                    "message": "掲示板の更新に失敗しました。"
                 }
             })),
         )
@@ -212,7 +212,7 @@ pub async fn update_notice_handler(
             Json(json!({
                 "error": {
                     "code": "notice_not_found",
-                    "message": "対象の回覧板が見つかりませんでした。"
+                    "message": "対象の掲示板が見つかりませんでした。"
                 }
             })),
         ));
@@ -240,7 +240,7 @@ pub async fn update_notice_handler(
     Ok(Json(updated))
 }
 
-//回覧板の削除
+//掲示板の削除
 pub async fn delete_notice_handler(
     State(state): State<appState>,
     Path(id): Path<i64>,

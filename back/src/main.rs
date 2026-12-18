@@ -222,7 +222,7 @@ async fn create_doc_handler(
         }
 
         let (max_title, max_content) = match category.as_str() {
-            "circular" | "回覧板" => (MAX_CIRCULAR_TITLE_CHARS, MAX_CIRCULAR_CONTENT_CHARS),
+            "circular" | "掲示板" => (MAX_CIRCULAR_TITLE_CHARS, MAX_CIRCULAR_CONTENT_CHARS),
             _ => (MAX_DOC_TITLE_CHARS, MAX_DOC_CONTENT_CHARS)
         };
 
