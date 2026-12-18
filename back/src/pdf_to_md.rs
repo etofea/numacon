@@ -3,8 +3,8 @@
 // 流れ: フロントがPDFを送信 -> upload_pdf で受信・検証
 //       -> DoclingClient::convert_pdf で docling-serve に変換依頼
 //       -> 結果検証 -> 日本語の不要な空白を除去 -> JSONからページ別テキストを作成
-//       -> 文字数からOCRが必要なPDFかを判定
-//       -> { markdown, pages: [{ page, text }], needs_ocr } を返す
+//       -> ページごとに文字数を数えて、OCRが必要なページを判定
+//       -> { markdown, pages: [{ page, text, needs_ocr }], needs_ocr, ocr_pages } を返す
 //
 // 前提: OCRは使わない(AWS側で実施)。必要な環境変数は DOCLING_URL(下記参照)。
 
@@ -14,8 +14,9 @@ use reqwest::multipart::{Form, Part};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, path::Path, time::Duration};
 
-/// OCRが必要かの判定に使うしきい値(空白を除いた合計文字数)。
-/// これ未満なら「文字が取れていない(スキャンPDF等)」とみなす。
+/// OCRが必要かの判定に使うしきい値(1ページの、空白を除いた文字数)。
+/// これ未満のページは「文字が取れていない(スキャンしたページ等)」とみなす。
+/// 表紙など文字の少ないページもOCR対象になるので、実物のPDFで試して調整する。
 const OCR_MIN_CHARS: usize = 50;
 
 // ---------------------------------------------------------------
@@ -48,6 +49,8 @@ struct Document {
 pub struct PageText {
     pub page: u32,
     pub text: String,
+    /// true: このページはOCRが必要と思われる
+    pub needs_ocr: bool,
 }
 
 /// 変換結果(全体のMarkdownと、ページごとのテキスト)
@@ -55,8 +58,10 @@ pub struct PageText {
 pub struct PdfConversion {
     pub markdown: String,
     pub pages: Vec<PageText>,
-    /// true: 文字がほとんど取れていないため、OCRが必要と思われる
+    /// true: OCRが必要なページが1つ以上ある
     pub needs_ocr: bool,
+    /// OCRが必要なページの番号(例: [2, 5])
+    pub ocr_pages: Vec<u32>,
 }
 
 // ---------------------------------------------------------------
@@ -137,15 +142,19 @@ impl DoclingClient {
             .document
             .json_content
             .context("json_contentが空でした")?;
+        // Markdownには画像の目印(placeholder)が残るため、文字数は pages から数える
         let pages = extract_pages(&json);
 
-        // Markdownには画像の目印(placeholder)が残るため、文字数は pages から数える
-        let needs_ocr = is_ocr_needed(&pages);
+        // OCRが必要なページの番号を集める
+        let ocr_pages: Vec<u32> = pages.iter().filter(|p| p.needs_ocr).map(|p| p.page).collect();
+        // ページが1つも取れなかった場合も、OCRが必要とみなす
+        let needs_ocr = pages.is_empty() || !ocr_pages.is_empty();
 
         Ok(PdfConversion {
             markdown,
             pages,
             needs_ocr,
+            ocr_pages,
         })
     }
 
@@ -167,7 +176,7 @@ impl DoclingClient {
 /// 日本語の文字どうしの間に入る、不要な半角スペースを取り除く
 /// (PDFの行の折り返し位置で入る空白への対策)
 /// 半角英数との間のスペースは意味があるため残す
-fn remove_cjk_spaces(s: &str) -> String {
+pub(crate) fn remove_cjk_spaces(s: &str) -> String {
     let chars: Vec<char> = s.chars().collect();
     let mut out = String::with_capacity(s.len());
     for (i, &c) in chars.iter().enumerate() {
@@ -185,15 +194,11 @@ fn remove_cjk_spaces(s: &str) -> String {
     out
 }
 
-/// OCRが必要そうなPDFか判定する。
-/// 空白・改行を除いた合計文字数が OCR_MIN_CHARS 未満なら true。
-/// (スキャンしたPDFや、文字を図形にした広報誌などを想定)
-fn is_ocr_needed(pages: &[PageText]) -> bool {
-    let total: usize = pages
-        .iter()
-        .map(|p| p.text.chars().filter(|c| !c.is_whitespace()).count())
-        .sum();
-    total < OCR_MIN_CHARS
+/// このページにOCRが必要そうか判定する。
+/// 空白・改行を除いた文字数が OCR_MIN_CHARS 未満なら true。
+fn page_needs_ocr(text: &str) -> bool {
+    let count = text.chars().filter(|c| !c.is_whitespace()).count();
+    count < OCR_MIN_CHARS
 }
 
 /// 日本語(CJK)の文字かどうか
@@ -206,12 +211,46 @@ fn is_cjk(c: char) -> bool {
     )
 }
 
-/// doclingのJSON(DoclingDocument)から、ページごとのテキストを作る。
-/// texts[] の各要素が持つ prov[0].page_no でページを判定する。
+/// 要素の prov[0].page_no から、ページ番号を取り出す
+fn page_no(item: &serde_json::Value) -> Option<u32> {
+    let n = item.get("prov")?.get(0)?.get("page_no")?.as_u64()?;
+    Some(n as u32)
+}
+
+/// 表1つ分の文字を取り出す(マスの文字を空白でつなぐ)
+fn table_text(table: &serde_json::Value) -> String {
+    let cells = table
+        .get("data")
+        .and_then(|d| d.get("table_cells"))
+        .and_then(|c| c.as_array());
+    let Some(cells) = cells else {
+        return String::new();
+    };
+    cells
+        .iter()
+        .filter_map(|cell| cell.get("text").and_then(|t| t.as_str()))
+        .map(|t| remove_cjk_spaces(t.trim()))
+        .filter(|t| !t.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// doclingのJSON(DoclingDocument)から、ページごとのテキストとOCR判定を作る。
 fn extract_pages(doc: &serde_json::Value) -> Vec<PageText> {
     // BTreeMap: ページ番号の昇順で取り出せる
     let mut by_page: BTreeMap<u32, Vec<String>> = BTreeMap::new();
 
+    // 1. 先に全ページ分の「空の箱」を作る(文字が1つもないページも残すため)
+    //    "pages" は {"1": {...}, "2": {...}} のように、キーがページ番号
+    if let Some(all_pages) = doc.get("pages").and_then(|p| p.as_object()) {
+        for key in all_pages.keys() {
+            if let Ok(page) = key.parse::<u32>() {
+                by_page.entry(page).or_default();
+            }
+        }
+    }
+
+    // 2. 本文の文を、ページの箱に入れる
     if let Some(texts) = doc.get("texts").and_then(|t| t.as_array()) {
         for item in texts {
             // ヘッダー・フッターは検索の邪魔になるので除外
@@ -223,25 +262,38 @@ fn extract_pages(doc: &serde_json::Value) -> Vec<PageText> {
             if text.is_empty() {
                 continue;
             }
-            let text = remove_cjk_spaces(text);
-
             // ページ番号が取れない要素は対象外
-            let page = item
-                .get("prov")
-                .and_then(|p| p.get(0))
-                .and_then(|p| p.get("page_no"))
-                .and_then(|n| n.as_u64());
-            if let Some(page) = page {
-                by_page.entry(page as u32).or_default().push(text);
+            if let Some(page) = page_no(item) {
+                by_page.entry(page).or_default().push(remove_cjk_spaces(text));
             }
         }
     }
 
+    // 3. 表の文字も、ページの箱に入れる(表は texts ではなく tables に入っている)
+    //    注意: 表の文字は、そのページの本文の後ろにまとめて付く
+    if let Some(tables) = doc.get("tables").and_then(|t| t.as_array()) {
+        for table in tables {
+            let text = table_text(table);
+            if text.is_empty() {
+                continue;
+            }
+            if let Some(page) = page_no(table) {
+                by_page.entry(page).or_default().push(text);
+            }
+        }
+    }
+
+    // 4. ページごとに1つの文章にまとめて、OCRが必要か判定する
     by_page
         .into_iter()
-        .map(|(page, lines)| PageText {
-            page,
-            text: lines.join("\n"),
+        .map(|(page, lines)| {
+            let text = lines.join("\n");
+            let needs_ocr = page_needs_ocr(&text);
+            PageText {
+                page,
+                text,
+                needs_ocr,
+            }
         })
         .collect()
 }
@@ -255,7 +307,7 @@ fn bad_request<E: std::fmt::Display>(e: E) -> (StatusCode, String) {
 }
 
 /// POST: multipartの "file" フィールドにPDFを入れて送ると、
-/// { markdown, pages: [{ page, text }], needs_ocr } を返す
+/// { markdown, pages: [{ page, text, needs_ocr }], needs_ocr, ocr_pages } を返す
 ///
 /// エラーの区別:
 ///   400 ... 送信内容の誤り(fileなし・PDFではない)
@@ -333,28 +385,35 @@ mod tests {
         assert_eq!(pages[1].text, "2ページ目の本文");
     }
 
-    // テスト用に、指定した文字を並べた1ページ分のデータを作る
-    fn page_with(text: String) -> Vec<PageText> {
-        vec![PageText { page: 1, text }]
-    }
-
     #[test]
-    fn ocr_needed_when_no_pages() {
-        // 文字が1つも取れていない(画像のみのPDF)
-        assert!(is_ocr_needed(&[]));
+    fn blank_and_table_pages_are_judged_separately() {
+        // 1ページ目: 本文あり / 2ページ目: 表だけ / 3ページ目: 文字なし
+        let doc = serde_json::json!({
+            "pages": {"1": {}, "2": {}, "3": {}},
+            "texts": [
+                {"label": "text", "text": "あ".repeat(60), "prov": [{"page_no": 1}]}
+            ],
+            "tables": [
+                {"prov": [{"page_no": 2}],
+                 "data": {"table_cells": [{"text": "い".repeat(30)}, {"text": "う".repeat(30)}]}}
+            ]
+        });
+        let pages = extract_pages(&doc);
+        let result: Vec<(u32, bool)> = pages.iter().map(|p| (p.page, p.needs_ocr)).collect();
+        assert_eq!(result, vec![(1, false), (2, false), (3, true)]);
     }
 
     #[test]
     fn ocr_needed_boundary() {
         // しきい値の1つ手前はOCR必要、ちょうどなら不要
-        assert!(is_ocr_needed(&page_with("あ".repeat(OCR_MIN_CHARS - 1))));
-        assert!(!is_ocr_needed(&page_with("あ".repeat(OCR_MIN_CHARS))));
+        assert!(page_needs_ocr(&"あ".repeat(OCR_MIN_CHARS - 1)));
+        assert!(!page_needs_ocr(&"あ".repeat(OCR_MIN_CHARS)));
     }
 
     #[test]
     fn ocr_check_ignores_whitespace() {
         // 空白・改行は文字数に含めない
         let text = format!("{}{}", "あ".repeat(10), " \n".repeat(100));
-        assert!(is_ocr_needed(&page_with(text)));
+        assert!(page_needs_ocr(&text));
     }
 }

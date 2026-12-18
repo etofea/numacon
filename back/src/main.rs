@@ -5,6 +5,7 @@ mod embedding;
 mod qdrant;
 mod rag;
 mod notices;
+mod textract_to_md;
 
 use axum::{
     Json, Router, extract::{
