@@ -26,7 +26,7 @@ use std::{
 };
 use tokio::sync::{self, mpsc};
 use tokio_stream::wrappers::ReceiverStream;
-use tower_http::cors::CorsLayer;
+use tower_http::{classify::GrpcCode::NotFound, cors::CorsLayer};
 use sqlx::{SqlitePool, pool};
 use sqlite::DocRecord;
 use qdrant_client::Qdrant;
@@ -327,6 +327,7 @@ async fn create_doc_handler(
             ));
         }
 
+        // ingestの実行
         async_ingest::spawn_ingest(state.db.clone(), Arc::clone(&state.qdrant), new_id, pdf_path);
     }
 
@@ -355,6 +356,15 @@ async fn delete_doc_handler(
 ) -> impl IntoResponse {
     match sqlite::delete_doc(&state.db, id).await {
         Ok(true) => {
+            if let Err(e) = qdrant::delete_document(&state.qdrant, id).await {
+                eprintln!("failed to delete docment {}: {}", id, e);
+            }
+            let pdf_path = state.pdf_dir.join(format!("{}.pdf", id));
+            if let Err(e) = tokio::fs::remove_file(&pdf_path).await {
+                if e.kind() != std::io::ErrorKind::NotFound {
+                    eprintln!("failed to delete pdf file (id: {}, detail: {}", id, e);
+                }
+            }
             println!("docs successfully: id {}", id);
             StatusCode::NO_CONTENT
         }
@@ -385,12 +395,15 @@ async fn main() {
         .expect("failed to initialize sqlite database");
 
     let qdrant = Arc::new(qdrant::client().expect("failed to initialize qdrant client"));
+    if let Err(e) = qdrant::ensure_collection(&qdrant).await {
+        println!("warning: failed to ensure qdrant collection: {}", e);
+    }
     let chat_model = std::env::var("OLLAMA_CHAT_MODEL")
         .unwrap_or_else(|_| "llm-jp-4-v1".to_string()); // 無い場合はこのモデルを指定
     let score_thd = std::env::var("SEARCH_SCORE_THD")
         .ok()
         .and_then(|v| v.parse::<f32>().ok())
-        .unwrap_or(0.4); //していない場合はこの値を採用
+        .unwrap_or(0.4); //指定していない場合はこの値を採用
 
     let state = appState {
         db: pool,
