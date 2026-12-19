@@ -364,8 +364,9 @@ async fn delete_doc_handler(
                 if e.kind() != std::io::ErrorKind::NotFound {
                     eprintln!("failed to delete pdf file (id: {}, detail: {}", id, e);
                 }
+            } else {
+            println!("delete docs successfully: id {}", id);
             }
-            println!("docs successfully: id {}", id);
             StatusCode::NO_CONTENT
         }
         Ok(false) => {
@@ -397,6 +398,8 @@ async fn main() {
     let qdrant = Arc::new(qdrant::client().expect("failed to initialize qdrant client"));
     if let Err(e) = qdrant::ensure_collection(&qdrant).await {
         println!("warning: failed to ensure qdrant collection: {}", e);
+    } else {
+        println!("ensure qdrant collection successfully");
     }
     let chat_model = std::env::var("OLLAMA_CHAT_MODEL")
         .unwrap_or_else(|_| "llm-jp-4-v1".to_string()); // 無い場合はこのモデルを指定
