@@ -1,0 +1,1983 @@
+
+/* =========================================================
+   ぬまコン CSS
+   ページ全体・ホーム画面・検索画面・掲示板・管理者画面
+   色系は改善の余地あると思います
+========================================================= */
+
+
+/* =========================================================
+   ① 全体の基本設定
+   すべての要素に共通する設定
+========================================================= */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif;
+    background-color: #ffffff;
+    color: #000000;
+    display: flex;
+    justify-content: center;
+    padding: 30px 20px;
+}
+
+.container {
+    width: 100%;
+    max-width: 768px;
+    display: flex;
+    flex-direction: column;
+}
+
+
+/* =========================================================
+   ② ホーム画面
+   ロゴ・町名・案内文の配置
+========================================================= */
+
+#homeScreen {
+    display: flex;
+    flex-direction: column;
+    gap: 35px;
+}
+
+.logo-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px; /* 文字と画像の隙間を極限まで狭くする */
+}
+
+/* ※もしHTMLが以前のままで .logo-text がある場合は、ここで非表示にして横並びを防ぎます */
+.logo-text {
+    display: none;
+}
+
+.town-name {
+    font-size: 32px;
+    font-weight: 900;
+    white-space: nowrap;
+}
+
+.logo-img {
+    width: 100%;
+    max-width: 400px;
+    height: auto;
+    /* ↓ 画像自身の透明な余白を無視して、文字を画像に近づける */
+    margin: 0 -20px; 
+}
+
+.sub-title {
+    font-size: 22px;
+    font-weight: 800; /* 丸ゴシックに合わせて太さを調整 */
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.instructions {
+    font-size: 32px; /* 大きく */
+    font-weight: bold;
+    line-height: 1.6;
+    padding-left: 15px;
+    margin-top: -10px; /* 少し上に詰める */
+}
+
+
+/* =========================================================
+   ③ 検索ボタン
+   音声検索・テキスト検索
+========================================================= */
+
+.search-buttons {
+    display: flex;
+    gap: 25px;
+    justify-content: space-between;
+}
+
+.btn {
+    
+    flex: 1;
+    aspect-ratio: 1 / 1.15;
+    border: none; /* 枠線をなくしてパステル感を強調 */
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #000000;
+    cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+/* カーソルが上に乗ったとき（にゅっと大きくなる） */
+.btn:hover {
+    transform: scale(1.05);
+}
+
+/* クリック（タップ）して押し込んだとき（少し沈む） */
+.btn:active {
+    transform: scale(0.95);
+}
+.voice-btn { background-color: #ffe3f0; }
+.text-btn { background-color: #d1f7f9; }
+
+.icon-mic {
+    font-size: 180px !important; /* マイクをさらに特大に */
+    margin-bottom: 10px;
+}
+
+.icon-text {
+    font-size: 150px !important; /* テキストアイコンを特大に */
+    font-weight: bold;
+    line-height: 1;
+    margin-bottom: 20px;
+}
+
+.btn span {
+    font-size: 40px; /* ボタンの文字を大きく */
+    font-weight: bold;
+}
+
+
+/* =========================================================
+   ④ 掲示板・お知らせ一覧
+   ホーム画面と一覧画面で共通使用
+========================================================= */
+
+.notice-board h2 {
+    text-align: center;
+    font-size: 40px;
+    margin-bottom: 15px;
+}
+
+.notice-list {
+    border: 5px solid #000000;
+    border-bottom: none;
+    background-color: #ffffff;
+
+    display: flex;
+    flex-direction: column;
+}
+
+.notice-item {
+    border-bottom: 5px solid #000000;
+    min-height: 90px;
+    padding: 18px;
+
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.notice-title {
+    font-size: 28px;
+    font-weight: bold;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.badge {
+    flex-shrink: 0;
+
+    border: 3px solid #000000;
+    padding: 8px 14px;
+
+    display: inline-block;
+
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.notice-bottom {
+    border-left: 5px solid #000000;
+    border-right: 5px solid #000000;
+    border-bottom: 5px solid #000000;
+
+    background-color: #ffffff;
+    text-align: right;
+
+    padding: 15px 20px;
+}
+
+.notice-bottom a {
+    color: #000000;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 28px;
+
+    display: inline-block;
+    padding: 12px;
+}
+
+
+/* =========================================================
+   ⑤ クリック・タップ時の反応
+========================================================= */
+
+.clickable {
+    cursor: pointer;
+
+    transition:
+        transform 0.2s ease,
+        background-color 0.2s ease;
+}
+
+.clickable:hover {
+    transform: scale(1.01);
+    background-color: #f5f5f5;
+}
+
+.clickable:active {
+    transform: scale(0.98);
+    background-color: #e0e0e0;
+}
+
+
+/* =========================================================
+   ⑥ サブ画面の共通デザイン
+   音声検索・文字検索・掲示板・管理者画面
+========================================================= */
+
+.chat-screen,
+.sub-screen {
+    flex-direction: column;
+
+    width: 100%;
+    height: 85vh;
+    min-height: 400px;
+
+    border: 5px solid #000000;
+    border-radius: 20px;
+
+    background-color: #f9f9f9;
+    overflow: hidden;
+}
+
+.chat-header {
+    flex-shrink: 0;
+
+    background-color: #1a75d2;
+    color: #ffffff;
+
+    padding: 15px 20px;
+
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.chat-header h2 {
+    font-size: 26px;
+    line-height: 1.4;
+}
+
+.back-btn {
+    flex-shrink: 0;
+
+    background: none;
+    border: none;
+    color: #ffffff;
+
+    font-size: 26px;
+    font-weight: bold;
+
+    cursor: pointer;
+    padding: 12px;
+}
+
+.chat-area,
+.content-area {
+    flex: 1;
+    min-height: 0;
+
+    padding: 20px;
+    overflow-y: auto;
+
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+
+/* =========================================================
+   ⑦ 掲示板詳細画面
+   タイトル・本文・写真
+========================================================= */
+
+.detail-area {
+    background-color: #ffffff;
+}
+
+.detail-area h3 {
+    font-size: 34px;
+    line-height: 1.7;
+
+    border-bottom: 3px solid #000000;
+    padding-bottom: 15px;
+
+    overflow-wrap: anywhere;
+}
+
+.detail-text {
+    font-size: 28px;
+    line-height: 2;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.detail-photo-area {
+    margin-top: 20px;
+}
+
+#detailPhoto {
+    display: block;
+
+    width: 100%;
+    max-height: 500px;
+
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+
+/* =========================================================
+   ⑧ チャットの吹き出し
+========================================================= */
+
+.chat-bubble {
+    max-width: 80%;
+
+    padding: 20px;
+    border-radius: 20px;
+    border: 4px solid #000000;
+
+    font-size: 26px;
+    font-weight: bold;
+    line-height: 1.8;
+
+    overflow-wrap: anywhere;
+}
+
+.ai {
+    background-color: #ffffff;
+    align-self: flex-start;
+    border-top-left-radius: 5px;
+}
+
+.user {
+    background-color: #d1f7f9;
+    align-self: flex-end;
+    border-top-right-radius: 5px;
+}
+
+
+/* =========================================================
+   ⑨ 音声入力エリア
+========================================================= */
+
+.chat-input-area {
+    flex-shrink: 0;
+
+    padding: 25px;
+
+    background-color: #ffffff;
+    border-top: 5px solid #000000;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+}
+
+.chat-input-area p {
+    font-size: 22px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.mic-button-active {
+    background-color: #ffe3f0;
+    border: 4px solid #000000;
+    border-radius: 50%;
+
+    width: 90px;
+    height: 90px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    animation: pulse 1.5s infinite;
+}
+
+.mic-button-active span {
+    font-size: 50px;
+}
+
+@keyframes pulse {
+    0% {
+        transform: scale(0.95);
+    }
+
+    50% {
+        transform: scale(1.05);
+    }
+
+    100% {
+        transform: scale(0.95);
+    }
+}
+
+
+/* =========================================================
+   ⑩ テキスト入力エリア
+========================================================= */
+
+.text-input-area {
+    flex-shrink: 0;
+
+    padding: 20px;
+
+    background-color: #ffffff;
+    border-top: 5px solid #000000;
+
+    display: flex;
+    gap: 15px;
+    align-items: center;
+}
+
+#chatInput {
+    flex: 1;
+    min-width: 0;
+
+    font-size: 24px;
+    padding: 15px 20px;
+
+    border: 4px solid #000000;
+    border-radius: 15px;
+
+    outline: none;
+}
+
+#chatInput:focus {
+    border-color: #1a75d2;
+}
+
+#sendBtn {
+    flex-shrink: 0;
+
+    background-color: #1a75d2;
+    color: #ffffff;
+
+    border: none;
+    border-radius: 15px;
+
+    width: 70px;
+    height: 70px;
+    min-width: 70px;
+    min-height: 70px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    cursor: pointer;
+}
+
+#sendBtn:active {
+    transform: scale(0.95);
+}
+
+#sendBtn span {
+    font-size: 40px;
+}
+
+
+/* =========================================================
+   ⑪ 管理者画面への入口
+========================================================= */
+
+.admin-entry {
+    display: flex;
+    justify-content: center;
+    padding: 10px 0 20px;
+}
+
+#adminScreenBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    min-height: 56px;
+    padding: 12px 24px;
+
+    border: 2px solid #000000;
+    border-radius: 12px;
+
+    background-color: #ffffff;
+    color: #000000;
+
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: bold;
+
+    cursor: pointer;
+}
+
+#adminScreenBtn span {
+    font-size: 28px;
+}
+
+#adminScreenBtn:hover {
+    background-color: #f0f0f0;
+}
+
+#adminScreenBtn:active {
+    background-color: #e0e0e0;
+    transform: scale(0.98);
+}
+
+
+/* =========================================================
+   ⑫ 管理者画面
+   掲示板の登録・編集・削除
+========================================================= */
+
+.admin-content {
+    gap: 18px;
+    background-color: #ffffff;
+}
+
+.admin-content h3 {
+    font-size: 26px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.admin-content label {
+    display: block;
+    margin-top: 8px;
+
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.admin-content input[type="text"],
+.admin-content select,
+.admin-content textarea {
+    width: 100%;
+    min-height: 54px;
+
+    padding: 12px;
+
+    border: 2px solid #555555;
+    border-radius: 8px;
+
+    background-color: #ffffff;
+    color: #000000;
+
+    font-family: inherit;
+    font-size: 20px;
+}
+
+.admin-content textarea {
+    min-height: 160px;
+    resize: vertical;
+    line-height: 1.7;
+}
+
+.admin-content input[type="file"] {
+    width: 100%;
+    padding: 12px 0;
+    font-size: 18px;
+}
+
+.admin-content input:focus,
+.admin-content select:focus,
+.admin-content textarea:focus {
+    outline: 3px solid #1a75d2;
+    outline-offset: 2px;
+}
+
+.admin-help {
+    color: #444444;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+
+/* =========================================================
+   ⑬ 管理者画面の登録・編集ボタン
+========================================================= */
+
+.admin-form-buttons,
+.admin-card-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.admin-form-buttons button,
+.admin-card-buttons button,
+#removePhotoBtn {
+    min-height: 52px;
+    padding: 10px 18px;
+
+    border: 2px solid #000000;
+    border-radius: 10px;
+
+    background-color: #ffffff;
+    color: #000000;
+
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: bold;
+
+    cursor: pointer;
+}
+
+.admin-form-buttons button:hover,
+.admin-card-buttons button:hover,
+#removePhotoBtn:hover {
+    background-color: #f0f0f0;
+}
+
+#saveNoticeBtn {
+    background-color: #d1f7f9;
+}
+
+#saveNoticeBtn:hover {
+    background-color: #b5ecef;
+}
+
+#cancelEditBtn {
+    background-color: #f0f0f0;
+}
+
+.delete-button {
+    background-color: #ffe3e3 !important;
+}
+
+.delete-button:hover {
+    background-color: #ffcaca !important;
+}
+
+
+/* =========================================================
+   ⑭ 写真のプレビュー
+========================================================= */
+
+.photo-preview-area {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+
+    margin-top: 10px;
+}
+
+#photoPreview {
+    display: block;
+
+    max-width: 100%;
+    max-height: 300px;
+
+    object-fit: contain;
+
+    border: 1px solid #cccccc;
+    border-radius: 8px;
+}
+
+
+/* =========================================================
+   ⑮ 登録済み掲示板の管理一覧
+========================================================= */
+
+.admin-notice-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.admin-notice-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    padding: 16px;
+
+    border: 2px solid #777777;
+    border-radius: 12px;
+
+    background-color: #ffffff;
+}
+
+.admin-notice-card h4 {
+    font-size: 22px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.admin-card-buttons button {
+    flex: 1;
+}
+
+.empty-message {
+    padding: 20px;
+    font-size: 20px;
+    line-height: 1.7;
+}
+
+
+/* =========================================================
+   ⑯ 掲示板の操作性・フォーカス表示
+========================================================= */
+
+button,
+a,
+.clickable {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+.clickable:focus-visible {
+    outline: 3px solid #1a75d2;
+    outline-offset: 3px;
+}
+
+
+/* =========================================================
+   ⑰ タブレット・小さな画面での表示調整
+========================================================= */
+
+@media (max-width: 600px) {
+
+    body {
+        padding: 15px 10px;
+    }
+
+    #homeScreen {
+        gap: 24px;
+    }
+
+    .logo-area {
+        gap: 10px;
+    }
+
+    .town-name {
+        font-size: 20px;
+    }
+
+    .logo-img {
+        max-width: 180px;
+    }
+
+    .sub-title {
+        font-size: 14px;
+    }
+
+    .instructions {
+        font-size: 20px;
+        padding-left: 5px;
+    }
+
+    .search-buttons {
+        gap: 12px;
+    }
+
+    .btn {
+        border-width: 2px;
+        border-radius: 14px;
+    }
+
+    .icon-mic {
+        font-size: 76px !important;
+    }
+
+    .icon-text {
+        font-size: 68px;
+        margin-bottom: 12px;
+    }
+
+    .btn span {
+        font-size: 18px;
+    }
+
+    .notice-board h2 {
+        font-size: 30px;
+    }
+
+    .notice-item {
+        min-height: 70px;
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .notice-title {
+        font-size: 18px;
+    }
+
+    .badge {
+        padding: 6px 8px;
+        border-width: 2px;
+        font-size: 14px;
+    }
+
+    .notice-bottom a {
+        font-size: 20px;
+    }
+
+    .chat-screen,
+    .sub-screen {
+        height: 85vh;
+        min-height: 350px;
+        border-width: 3px;
+        border-radius: 14px;
+    }
+
+    .chat-header {
+        padding: 10px;
+        gap: 10px;
+    }
+
+    .chat-header h2 {
+        font-size: 20px;
+    }
+
+    .back-btn {
+        font-size: 18px;
+        padding: 8px;
+    }
+
+    .chat-area,
+    .content-area {
+        padding: 12px;
+        gap: 14px;
+    }
+
+    .detail-area h3 {
+        font-size: 25px;
+    }
+
+    .detail-text {
+        font-size: 20px;
+        line-height: 1.8;
+    }
+
+    .chat-bubble {
+        max-width: 90%;
+        padding: 14px;
+        font-size: 19px;
+        border-width: 2px;
+    }
+
+    .chat-input-area {
+        padding: 15px;
+    }
+
+    .chat-input-area p {
+        font-size: 17px;
+    }
+
+    .text-input-area {
+        padding: 10px;
+        gap: 8px;
+    }
+
+    #chatInput {
+        font-size: 18px;
+        padding: 12px;
+        border-width: 2px;
+    }
+
+    #sendBtn {
+        width: 54px;
+        height: 54px;
+        min-width: 54px;
+        min-height: 54px;
+    }
+
+    #sendBtn span {
+        font-size: 30px;
+    }
+
+    #adminScreenBtn {
+        width: 100%;
+        font-size: 18px;
+    }
+
+    .admin-content {
+        padding: 14px;
+        gap: 14px;
+    }
+
+    .admin-content h3 {
+        font-size: 22px;
+    }
+
+    .admin-content label {
+        font-size: 18px;
+    }
+
+    .admin-content input[type="text"],
+    .admin-content select,
+    .admin-content textarea {
+        font-size: 18px;
+    }
+
+    .admin-form-buttons button,
+    .admin-card-buttons button {
+        flex: 1 1 100%;
+    }
+
+    .admin-notice-card h4 {
+        font-size: 19px;
+    }
+
+}
+
+/* =========================================================
+   ⑲ 管理者画面（PC比率・左タブレイアウト）
+========================================================= */
+
+body.admin-body {
+    font-family: "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+    background-color: #f4f6f9;
+    margin: 0;
+    padding: 0;
+}
+
+/* 画面全体の横幅を全タブ共通でガッチリ固定 */
+.admin-pc-wrapper {
+    width: 92%;
+    max-width: 1600px;
+    min-height: 100vh;
+    margin: 0 auto;
+    background-color: #ffffff;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.06);
+    display: flex;
+    flex-direction: column;
+}
+
+.admin-pc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 32px;
+    background-color: #ffffff;
+    border-bottom: 3px solid #000000;
+}
+
+.admin-pc-header h2 {
+    margin: 0;
+    font-size: 26px;
+}
+
+.admin-pc-body {
+    display: flex;
+    flex: 1;
+    width: 100%;
+}
+
+/* 左側サイドバー（幅を280pxで完全固定） */
+.admin-sidebar {
+    width: 330px;
+    min-width: 330px;
+    max-width: 330px;
+    flex-shrink: 0;
+    background-color: #f8fafc;
+    border-right: 2px solid #e2e8f0;
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+}
+
+.sidebar-group-title {
+    font-size: 15px;
+    font-weight: bold;
+    color: #555555;
+    margin: 0 0 4px 8px;
+}
+
+.admin-tab-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 16px 14px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background-color: transparent;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: bold;
+    color: #222222;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.admin-tab-btn:hover {
+    background-color: #e9f2ff;
+}
+
+.admin-tab-btn.active {
+    background-color: #d1f7f9;
+    border-color: #000000;
+    color: #000000;
+}
+
+/* 右側メインパネル（中身が少なくても横幅が縮まないよう固定） */
+.admin-main-panel {
+    flex: 1;
+    width: calc(100% - 330px);
+    min-width: 0;
+    padding: 32px 48px;
+    box-sizing: border-box;
+}
+
+.admin-tab-content {
+    width: 100%;
+}
+
+.admin-tab-content h3 {
+    font-size: 26px;
+    margin-top: 0;
+    margin-bottom: 24px;
+    padding-bottom: 12px;
+    border-bottom: 3px solid #000000;
+}
+
+/* フォーム内のラベルと入力欄を縦に綺麗に揃える */
+.admin-pc-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+}
+
+.admin-pc-form .form-row {
+    display: flex;
+    gap: 24px;
+    width: 100%;
+}
+
+.admin-pc-form .form-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.admin-pc-form label {
+    display: block;
+    font-weight: bold;
+    font-size: 18px;
+    margin-bottom: 6px;
+}
+
+.admin-pc-form input[type="text"],
+.admin-pc-form select,
+.admin-pc-form textarea,
+.pc-date-input {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    border: 2px solid #555555;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 18px;
+    box-sizing: border-box;
+    background-color: #ffffff;
+}
+
+.admin-pc-form textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.admin-pc-form input[type="file"] {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    border: 2px dashed #888888;
+    border-radius: 8px;
+    font-size: 16px;
+    box-sizing: border-box;
+    background-color: #fafafa;
+}
+
+.admin-form-buttons {
+    margin-top: 12px;
+}
+
+.admin-form-buttons button {
+    padding: 14px 28px;
+    font-size: 19px;
+    font-weight: bold;
+    border: 2px solid #000000;
+    border-radius: 10px;
+    cursor: pointer;
+}
+/* =========================================================
+   PC表示用レスポンシブレイアウト（一般画面のみ・1024px以上）
+========================================================= */
+@media (min-width: 1024px) {
+
+    /* 上下の余白をなくし、両サイドだけ薄いグレーを空ける */
+    body:not(.admin-body) {
+        background-color: #f4f6f9;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    /* 管理画面と同じ横幅・画面いっぱいの高さに揃える */
+    body:not(.admin-body) .container {
+        width: 92%;
+        max-width: 1600px;
+        min-height: 100vh;
+        border-radius: 0;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.06);
+        overflow: hidden;
+    }
+
+    /* ホーム画面を2カラム化 */
+    #homeScreen:not([style*="display: none"]) {
+        display: grid !important;
+        grid-template-columns: 1.15fr 0.85fr;
+        grid-template-rows: auto auto 1fr;
+        gap: 24px 48px;
+        padding: 36px 52px 48px;
+        align-items: start;
+    }
+
+    /* 上段：ロゴエリア */
+    #homeScreen .logo-area {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        margin-bottom: 4px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid #e2e8f0;
+    }
+
+    /* 左カラム上：案内文を1行に収まるサイズへ調整 */
+    #homeScreen .instructions {
+        grid-column: 1;
+        grid-row: 2;
+        margin: 0;
+    }
+
+    #homeScreen .instructions p {
+        font-size: 26px;
+        line-height: 1.6;
+        margin: 8px 0;
+    }
+
+    /* 左カラム下：音声・文字検索ボタン */
+    #homeScreen .search-buttons {
+        grid-column: 1;
+        grid-row: 3;
+        margin: 0;
+        gap: 24px;
+    }
+
+    /* 右カラム：掲示板（無理に下に伸ばさず自然な高さにする） */
+    #homeScreen .notice-board {
+        grid-column: 2;
+        grid-row: 2 / 4;
+        margin: 0;
+        height: auto;
+        align-self: start;
+    }
+
+    /* チャット画面・掲示板一覧・詳細画面のPC向け余白調整 */
+    body:not(.admin-body) .chat-screen,
+    body:not(.admin-body) .sub-screen {
+        margin: 24px 0;
+        min-height: calc(100vh - 48px);
+    }
+
+    body:not(.admin-body) .chat-header {
+        padding: 20px 40px;
+    }
+
+    body:not(.admin-body) .chat-area,
+    body:not(.admin-body) .text-input-area,
+    body:not(.admin-body) .chat-input-area,
+    body:not(.admin-body) .content-area {
+        padding-left: 60px;
+        padding-right: 60px;
+    }
+
+    body:not(.admin-body) .chat-bubble {
+        max-width: 70%;
+    }
+
+    /* PC向けマウスホバー効果 */
+    #homeScreen .btn,
+    body:not(.admin-body) .notice-item.clickable,
+    body:not(.admin-body) .back-btn {
+        transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+        cursor: pointer;
+    }
+
+    #homeScreen .btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+    }
+
+    body:not(.admin-body) .notice-item.clickable:hover {
+        transform: translateY(-2px);
+        opacity: 0.9;
+    }
+}
+
+/* =========================================================
+   ⑳ チャット拡張（免責文・待機中・出典・該当なし/エラー・無効化）
+========================================================= */
+
+/* 吹き出し内の改行をそのまま反映 */
+.chat-text {
+    white-space: pre-wrap;
+}
+
+/* 回答待ち中の吹き出し */
+.chat-bubble.loading {
+    background-color: #f0f7ff;
+    color: #333333;
+    border-style: dashed;
+    animation: chatPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes chatPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+}
+
+/* 「該当なし」の吹き出し */
+.chat-bubble.not-found {
+    background-color: #fff9e6;
+    border-color: #b7791f;
+}
+
+/* エラー時の吹き出し */
+.chat-bubble.error {
+    background-color: #ffe3e3;
+    border-color: #c53030;
+    color: #742a2a;
+}
+
+/* 出典（参考資料）エリア */
+.chat-sources {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 2px dashed #888888;
+    font-size: 20px;
+    line-height: 1.6;
+}
+
+.chat-sources-title {
+    font-size: 18px;
+    font-weight: 900;
+    color: #333333;
+    margin-bottom: 6px;
+}
+
+.chat-sources-list {
+    list-style: disc;
+    padding-left: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.chat-sources-list a {
+    color: #1a75d2;
+    text-decoration: underline;
+    font-weight: bold;
+}
+
+.chat-sources-list a:hover {
+    opacity: 0.75;
+}
+
+/* 送信中（無効化）の入力欄・送信ボタン */
+#chatInput:disabled {
+    background-color: #eeeeee;
+    color: #777777;
+    cursor: not-allowed;
+}
+
+#sendBtn:disabled {
+    background-color: #9bbbe0;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* 免責文 */
+.chat-disclaimer {
+    flex-shrink: 0;
+    padding: 8px 20px 12px;
+    background-color: #ffffff;
+    color: #555555;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.5;
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    .chat-sources {
+        font-size: 16px;
+    }
+
+    .chat-sources-title {
+        font-size: 15px;
+    }
+
+    .chat-disclaimer {
+        font-size: 12px;
+        padding: 6px 12px 10px;
+    }
+}
+
+/* 資料の処理状態バッジ */
+.doc-badge-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.status-pending    { background-color: #e2e8f0; color: #475569; }
+.status-processing { background-color: #fef08a; color: #854d0e; }
+.status-done       { background-color: #bbf7d0; color: #166534; }
+.status-failed     { background-color: #fecaca; color: #991b1b; }
+
+.doc-error-reason {
+    margin: 4px 0 8px;
+    padding: 6px 10px;
+    background-color: #fef2f2;
+    border-left: 3px solid #ef4444;
+    color: #991b1b;
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   掲示板 UI（参考画像そのままの再現）
+========================================================= */
+
+/* 元の黒枠・中央揃え・余白を完全にリセット */
+#homeScreen .notice-board,
+#noticeListScreen .notice-board,
+.notice-board-list-page {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    text-align: left !important;
+    font-family: "Zen Maru Gothic", sans-serif !important;
+}
+
+#homeScreen .notice-list,
+#noticeListScreen .notice-list {
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+}
+
+/* 0件のときの表示（参考画像のカード風） */
+#homeScreen .notice-list .empty-message,
+#noticeListScreen .notice-list .empty-message {
+    border: 1px solid #dce3ec !important;
+    border-radius: 16px !important;
+    background-color: #ffffff !important;
+    padding: 24px !important;
+    margin: 0 !important;
+    font-size: 15px !important;
+    color: #6b7280 !important;
+    text-align: center !important;
+}
+
+/* ホーム画面：ヘッダー（左：タイトル＋サブ文 / 右：一覧を見る →） */
+.notice-board-header {
+    position: relative !important;
+    display: block !important;
+    margin-bottom: 18px !important;
+    text-align: left !important;
+}
+
+.notice-board-header h2 {
+    margin: 0 0 10px 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    text-align: center !important;
+    font-size: 32px !important;
+    font-weight: 900 !important;
+    color: #0b3c68 !important;
+}
+
+.notice-board-sub {
+    margin: 0 !important;
+    font-size: 15px !important;
+     color: #64748b !important;
+     font-weight: 500 !important;
+}
+
+.notice-all-link {
+    position: absolute !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    color: #1565c0 !important;
+    text-decoration: none !important;
+    white-space: nowrap !important;
+}
+
+.notice-all-link:hover {
+    text-decoration: underline !important;
+}
+
+/* カード本体（白背景＋1pxの薄いグレー枠＋角丸＋うっすら影） */
+.notice-card {
+    background-color: #ffffff !important;
+    border: 1px solid #dce3ec !important;
+    border-radius: 16px !important;
+    padding: 20px 24px !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+    cursor: pointer !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease !important;
+    text-align: left !important;
+}
+
+.notice-card:hover {
+    border-color: #93c5fd !important;
+    box-shadow: 0 4px 14px rgba(21, 101, 192, 0.08) !important;
+    transform: translateY(-1px) !important;
+}
+
+/* 1段目：バッジ ＋ 日付 */
+.notice-card-meta {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    margin-bottom: 10px !important;
+}
+
+.notice-card .badge {
+    display: inline-block !important;
+    padding: 3px 12px !important;
+    border-radius: 999px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
+    border: none !important;
+}
+
+/* お知らせバッジ（薄い水色） */
+.notice-card .badge-info {
+    background-color: #e6f2ff !important;
+    color: #1565c0 !important;
+}
+
+/* イベントバッジ（薄い緑） */
+.notice-card .badge-event {
+    background-color: #eaf5e3 !important;
+    color: #2e7d32 !important;
+}
+
+.notice-card-date {
+    font-size: 13px !important;
+    color: #64748b !important;
+    font-weight: 400 !important;
+}
+
+/* 2段目：タイトル */
+.notice-card-title {
+    margin: 0 0 6px !important;
+    font-size: 17px !important;
+    font-weight: 800 !important;
+    color: #0b3c68 !important;
+    line-height: 1.4 !important;
+}
+
+/* 3段目：本文の短い抜粋 */
+.notice-card-excerpt {
+    margin: 0 !important;
+    font-size: 13px !important;
+    color: #64748b !important;
+    line-height: 1.6 !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+}
+
+/* 一覧画面：タイトルと絞り込みタブ */
+.notice-list-intro h2 {
+    margin: 0 0 8px !important;
+    padding: 0 !important;
+    border: none !important;
+    text-align: left !important;
+    font-size: 28px !important;
+    font-weight: 800 !important;
+    color: #0b3c68 !important;
+}
+
+.notice-list-intro p {
+    margin: 0 0 20px !important;
+    font-size: 14px !important;
+    color: #64748b !important;
+}
+
+.notice-filter-tabs {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    margin-bottom: 24px !important;
+}
+
+.filter-tab {
+    padding: 8px 20px !important;
+    border-radius: 999px !important;
+    border: 1px solid #cbd5e1 !important;
+    background-color: #ffffff !important;
+    color: #0b3c68 !important;
+    font-family: inherit !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    transition: all 0.15s ease !important;
+}
+
+.filter-tab:hover {
+    background-color: #f1f5f9 !important;
+}
+
+.filter-tab.active {
+    background-color: #1565c0 !important;
+    border-color: #1565c0 !important;
+    color: #ffffff !important;
+}
+
+/* =========================================================
+   掲示板詳細ページ（カードUI統一・丸ゴシック）
+========================================================= */
+
+#noticeDetailScreen.notice-detail-screen {
+    background-color: #ffffff !important;
+    padding: 0 !important;
+    font-family: "Zen Maru Gothic", sans-serif !important;
+}
+
+.notice-detail-page {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 28px 24px 48px;
+    box-sizing: border-box;
+    text-align: left;
+}
+
+/* 詳細カード本体 */
+.notice-detail-card {
+    background-color: #ffffff;
+    border: 1px solid #dce3ec;
+    border-radius: 16px;
+    padding: 28px 28px 32px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+/* バッジ（詳細画面用：元の黒枠を打ち消す） */
+.notice-detail-card .badge {
+    display: inline-block !important;
+    width: auto !important;
+    padding: 4px 14px !important;
+    border-radius: 999px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
+    border: none !important;
+    margin: 0 !important;
+}
+
+.notice-detail-card .badge-info {
+    background-color: #e6f2ff !important;
+    color: #1565c0 !important;
+}
+
+.notice-detail-card .badge-event {
+    background-color: #eaf5e3 !important;
+    color: #2e7d32 !important;
+}
+
+/* タイトル */
+.notice-detail-title {
+    margin: 12px 0 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    font-size: 26px !important;
+    font-weight: 900 !important;
+    color: #0b3c68 !important;
+    line-height: 1.4 !important;
+    text-align: left !important;
+}
+
+/* 薄い区切り線 */
+.notice-detail-divider {
+    border: none;
+    border-top: 1px solid #e2e8f0;
+    margin: 20px 0 24px;
+}
+
+/* 本文 */
+.notice-detail-content {
+    margin: 0 !important;
+    font-size: 16px !important;
+    color: #334155 !important;
+    line-height: 1.9 !important;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* 写真エリア */
+.notice-detail-card .detail-photo-area {
+    margin-top: 24px;
+}
+
+.notice-detail-card .detail-photo-area img {
+    max-width: 100%;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+/* =========================================================
+   UI調整（ロゴ固定・ヘッダー薄色・枠線・吹き出し・マイク・モーダル）
+========================================================= */
+
+/* ① 全画面共通ロゴの下に細い線 */
+.global-logo-header {
+    border-bottom: 1.5px solid #cbd5e1 !important;
+    padding-bottom: 12px !important;
+    margin-bottom: 16px !important;
+    background-color: #ffffff;
+}
+
+/* ② 全ページの青いヘッダーを薄く＆「戻る」も丸ゴシック統一 */
+.chat-header {
+    background-color: #5ea6ee !important;
+}
+
+.back-btn,
+.chat-header button,
+.chat-header h2 {
+    font-family: "Zen Maru Gothic", sans-serif !important;
+}
+
+/* ③ ホーム画面：音声・文字検索ボタンにグレーの細い枠 */
+#voiceSearchBtn,
+#textSearchBtn {
+    border: 1.5px solid #cbd5e1 !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+#voiceSearchBtn:hover,
+#textSearchBtn:hover {
+    transform: scale(1.05) !important;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.14) !important;
+}
+
+#voiceSearchBtn:active,
+#textSearchBtn:active {
+    transform: scale(0.98) !important;
+}
+
+/* ④ ホーム画面：掲示板をグレーの細い枠で囲み、枠線の上に「掲示板」を乗せる */
+#homeScreen .notice-board {
+    position: relative !important;
+    border: 1.5px solid #cbd5e1 !important;
+    border-radius: 18px !important;
+    padding: 28px 18px 18px !important;
+    margin-top: 28px !important;
+    background-color: #ffffff !important;
+}
+
+#homeScreen .notice-board-header {
+    position: static !important;
+    margin-bottom: 14px !important;
+    min-height: 24px;
+}
+
+#homeScreen .notice-board-header h2 {
+    position: absolute !important;
+    top: -18px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    background-color: #ffffff !important;
+    padding: 0 16px !important;
+    margin: 0 !important;
+    font-size: 24px !important;
+    font-weight: 900 !important;
+    color: #0b3c68 !important;
+    white-space: nowrap !important;
+}
+
+#homeScreen .notice-all-link {
+    position: absolute !important;
+    top: 14px !important;
+    right: 18px !important;
+    bottom: auto !important;
+}
+
+/* ⑤ チャット吹き出し（音声・文字共通）：ふちなし＆AI側グレー */
+.chat-bubble {
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.chat-bubble.ai {
+    background-color: #eef2f6 !important;
+    color: #1f2937 !important;
+}
+
+.chat-bubble.user {
+    border: none !important;
+}
+
+/* ⑥ 音声検索：感知するとぼわぼわするマイクUI */
+@keyframes mic-bowabowa {
+    0% {
+        box-shadow: 0 0 0 0 rgba(244, 114, 182, 0.55), 0 0 0 0 rgba(96, 165, 250, 0.4);
+        transform: scale(1);
+    }
+    50% {
+        box-shadow: 0 0 0 18px rgba(244, 114, 182, 0.18), 0 0 0 32px rgba(96, 165, 250, 0.08);
+        transform: scale(1.06);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(244, 114, 182, 0), 0 0 0 0 rgba(96, 165, 250, 0);
+        transform: scale(1);
+    }
+}
+
+.mic-button-active.listening {
+    animation: mic-bowabowa 1.6s ease-in-out infinite !important;
+}
+
+/* ⑦ 掲示板一覧のカードもホームと同じように触れたら「にゅっ」となる */
+#homeScreen .notice-card,
+#noticeListScreen .notice-card {
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease !important;
+}
+
+#homeScreen .notice-card:hover,
+#noticeListScreen .notice-card:hover {
+    transform: scale(1.03) !important;
+    border-color: #93c5fd !important;
+    box-shadow: 0 8px 18px rgba(21, 101, 192, 0.14) !important;
+}
+
+#homeScreen .notice-card:active,
+#noticeListScreen .notice-card:active {
+    transform: scale(0.98) !important;
+}
+
+#homeScreen .notice-card:active,
+#noticeListScreen .notice-card:active {
+    transform: translateY(-1px) scale(0.99) !important;
+}
+
+/* ⑧ 掲示板詳細の添付画像タップ拡大モーダル */
+#detailPhoto {
+    cursor: zoom-in;
+    transition: opacity 0.15s ease;
+}
+
+#detailPhoto:hover {
+    opacity: 0.9;
+}
+
+.image-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background-color: rgba(15, 23, 42, 0.85);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.image-modal img {
+    max-width: 95%;
+    max-height: 82vh;
+    border-radius: 10px;
+    background-color: #ffffff;
+    object-fit: contain;
+}
+
+.image-modal-close {
+    margin-bottom: 14px;
+    padding: 8px 20px;
+    border-radius: 999px;
+    border: none;
+    background-color: #ffffff;
+    color: #0b3c68;
+    font-family: "Zen Maru Gothic", sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+
+/* =========================================================
+   ほんまごめん．上書き．
+========================================================= */
+/* ホーム画面：「掲示板」見出し（枠線の上の位置も合わせて調整） */
+#homeScreen .notice-board-header h2 {
+    font-size: 28px !important;
+    top: -22px !important;
+}
+
+/* ホーム画面：「一覧を見る →」 */
+#homeScreen .notice-all-link {
+    font-size: 18px !important;
+    top: 16px !important;
+}
+
+/* カード内：種類バッジ（「お知らせ」「イベント」） */
+.notice-card .badge,
+.notice-detail-card .badge {
+    font-size: 15px !important;
+    padding: 4px 14px !important;
+}
+
+/* カード内・詳細画面：公開日 */
+.notice-card-date {
+    font-size: 16px !important;
+}
+
+/* カード内：タイトル */
+.notice-card-title {
+    font-size: 22px !important;
+    margin-bottom: 8px !important;
+}
+
+/* カード内：本文の抜粋 */
+.notice-card-excerpt {
+    font-size: 17px !important;
+}
+
+/* 一覧画面：説明文と絞り込みタブ */
+.notice-list-page .notice-list-intro p {
+    font-size: 17px !important;
+}
+
+.notice-list-page .filter-tab {
+    font-size: 17px !important;
+    padding: 10px 24px !important;
+}
+
+/* 詳細画面：タイトルと本文 */
+.notice-detail-title {
+    font-size: 28px !important;
+}
+
+.notice-detail-content {
+    font-size: 19px !important;
+}
+
+/* =========================================================
+   文字の大きさ切り替え機能（ヘッダー以外を拡大・縮小）
+========================================================= */
+.header-right {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+}
+
+.font-size-controls {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+    font-family: "Zen Maru Gothic", sans-serif !important;
+    white-space: nowrap !important;
+}
+
+.font-size-label {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    color: #0b3c68 !important;
+    margin-right: 4px !important;
+}
+
+.font-size-btn {
+    min-width: 48px !important;
+    padding: 8px 16px !important;
+    border: 2px solid #93c5fd !important;
+    border-radius: 999px !important;
+    background-color: #ffffff !important;
+    color: #0b3c68 !important;
+    font-family: "Zen Maru Gothic", sans-serif !important;
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    cursor: pointer !important;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
+}
+
+.font-size-btn:hover {
+    background-color: #e6f2ff !important;
+}
+
+.font-size-btn.active {
+    background-color: #1565c0 !important;
+    border-color: #1565c0 !important;
+    color: #ffffff !important;
+}
+
+/* ヘッダー以外の中身だけ拡大・縮小 */
+body.font-size-small section > :not(header):not(.notice-list-topbar),
+body.font-size-small .notice-list-page > :not(.notice-list-topbar),
+body.font-size-small .notice-detail-page > :not(.notice-list-topbar) {
+    zoom: 0.9;
+}
+
+body.font-size-medium section > :not(header):not(.notice-list-topbar),
+body.font-size-medium .notice-list-page > :not(.notice-list-topbar),
+body.font-size-medium .notice-detail-page > :not(.notice-list-topbar) {
+    zoom: 1;
+}
+
+body.font-size-large section > :not(header):not(.notice-list-topbar),
+body.font-size-large .notice-list-page > :not(.notice-list-topbar),
+body.font-size-large .notice-detail-page > :not(.notice-list-topbar) {
+    zoom: 1.15;
+}

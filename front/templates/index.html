@@ -15,9 +15,10 @@
          ④ ホーム画面
          ⑤ 音声検索画面
          ⑥ テキスト検索画面
-         ⑦ 回覧板一覧画面
-         ⑧ 回覧板詳細画面
+         ⑦ 掲示板一覧画面
+         ⑧ 掲示板詳細画面
          ⑨ JavaScriptファイルの読み込み
+         test
     ====================================================== -->
 
     <!-- ① ページの基本設定 -->
@@ -32,24 +33,35 @@
     <!-- 丸ゴシック -->
     <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
     
-    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/style.css?v=3">
 </head>
 
 <body>
 
     <main class="container">
 
+        <!-- ロゴ・町名（全画面共通で一番上に固定） -->
+        <header class="logo-area global-logo-header">
+            <span class="town-name">北海道沼田町</span>
+            <img src="/static/images/logo.png" alt="ぬまコン" class="logo-img">
+
+            <!-- ★右側の文字とボタンを縦にまとめる -->
+            <div class="header-right">
+                <span class="sub-title">沼田町の「知りたい」が<br>すぐ見つかる</span>
+
+                <div class="font-size-controls" aria-label="文字の大きさ切り替え">
+                    <span class="font-size-label">文字</span>
+                    <button type="button" class="font-size-btn" data-size="small">小</button>
+                    <button type="button" class="font-size-btn active" data-size="medium">中</button>
+                    <button type="button" class="font-size-btn" data-size="large">大</button>
+                </div>
+            </div>
+        </header>
+
         <!-- =================================================
              ④ ホーム画面
         ================================================== -->
         <section id="homeScreen">
-
-            <!-- ロゴ・町名 -->
-            <header class="logo-area">
-                <span class="town-name">北海道沼田町</span>
-                <img src="/static/images/logo.png" alt="ぬまコン" class="logo-img">
-                <span class="sub-title">沼田町の「知りたい」が<br>すぐ見つかる</span>
-            </header>
 
             <!-- 検索方法の案内 -->
             <div class="instructions">
@@ -84,21 +96,17 @@
 
             </div>
 
-            <!-- 回覧板・お知らせ -->
+            <!-- 掲示板・お知らせ -->
             <section class="notice-board">
-
-                <h2>回覧板</h2>
-
-                <!-- JavaScriptで登録済みの回覧板を表示/登録なし -->
-                <div class="notice-list"></div>
-
-                <!-- 回覧板一覧画面へのリンク -->
-                <div class="notice-bottom">
-                    <a href="#" id="noticeListBtn">
-                        一覧をみる ＞
+                <div class="notice-board-header">
+                    <h2>掲示板</h2>
+                    <a href="#" id="noticeListBtn" class="notice-all-link">
+                        一覧を見る →
                     </a>
                 </div>
 
+                <!-- JavaScriptでカード型の掲示板を表示 -->
+                <div class="notice-list"></div>
             </section>
 
         </section>
@@ -204,6 +212,7 @@
                 <input
                     type="text"
                     id="chatInput"
+                    maxlength="500"
                     placeholder="知りたいことを入力"
                     aria-label="検索内容"
                 >
@@ -220,11 +229,18 @@
 
             </form>
 
+            <!-- 免責文 -->
+            <p class="chat-disclaimer">
+                ※AIによる自動回答のため、誤りや古い情報が含まれる場合があります。<br>
+                 正確な情報は沼田町公式サイトや担当窓口でご確認ください。
+            </p>
+
         </section>
 
 
+
         <!-- =================================================
-             ⑦ 回覧板一覧画面
+             ⑦ 掲示板一覧画面
         ================================================== -->
         <section
             id="noticeListScreen"
@@ -243,36 +259,42 @@
                     ← 戻る
                 </button>
 
-                <h2>回覧板一覧</h2>
+                <h2>掲示板一覧</h2>
 
             </header>
 
-            <!-- 回覧板一覧 -->
+            <!-- 掲示板一覧 -->
             <div class="content-area">
-
-                <div class="notice-board">
-
-                    <h2>お知らせ・イベント</h2>
-                    <div class="notice-list">
+                <div class="notice-board-list-page">
+                    <div class="notice-list-intro">
+                        <h2>お知らせ・イベント</h2>
+                        <p>気になるカードを選ぶと、詳しい内容を確認できます。</p>
                     </div>
 
-                </div>
+                    <!-- カテゴリー絞り込みタブ -->
+                    <div class="notice-filter-tabs" role="tablist">
+                        <button type="button" class="filter-tab active" data-filter="all">すべて</button>
+                        <button type="button" class="filter-tab" data-filter="お知らせ">お知らせ</button>
+                        <button type="button" class="filter-tab" data-filter="イベント">イベント</button>
+                    </div>
 
+                    <div class="notice-list"></div>
+                </div>
             </div>
 
         </section>
 
 
         <!-- =================================================
-             ⑧ 回覧板詳細画面
+             ⑧ 掲示板詳細画面
         ================================================== -->
         <section
             id="noticeDetailScreen"
-            class="sub-screen"
+            class="sub-screen notice-detail-screen"
             style="display: none;"
         >
 
-            <!-- 画面上部 -->
+            <!-- 画面上部（従来の青いヘッダーそのまま） -->
             <header class="chat-header">
 
                 <button
@@ -283,54 +305,55 @@
                     ← 戻る
                 </button>
 
-                <h2>回覧板の詳細</h2>
+                <h2>掲示板の詳細</h2>
 
             </header>
 
-            <!-- 詳細内容 -->
-            <div class="content-area detail-area">
+            <!-- 詳細内容（カード型UI） -->
+            <div class="content-area notice-detail-page">
+                <article class="notice-detail-card">
+                    <div class="notice-card-meta">
+                        <span id="detailBadge" class="badge badge-info">
+                            お知らせ
+                        </span>
+                        <span id="detailDate" class="notice-card-date"></span>
+                    </div>
 
-                <span
-                    id="detailBadge"
-                    class="badge"
-                >
-                    お知らせ
-                </span>
+                    <h3 id="detailTitle" class="notice-detail-title">
+                        タイトル
+                    </h3>
 
-                <h3 id="detailTitle">
-                    タイトル
-                </h3>
+                    <hr class="notice-detail-divider">
 
-                <p
-                    id="detailContent"
-                    class="detail-text"
-                >
-                    本文
-                </p>
+                    <p id="detailContent" class="notice-detail-content">
+                        本文
+                    </p>
 
-                <!-- 写真が登録されている場合のみ表示 -->
-                <div
-                    id="detailPhotoArea"
-                    class="detail-photo-area"
-                    style="display: none;"
-                >
-                    <img
-                        id="detailPhoto"
-                        alt="回覧板の写真"
+                    <!-- 写真が登録されている場合のみ表示 -->
+                    <div
+                        id="detailPhotoArea"
+                        class="detail-photo-area"
+                        style="display: none;"
                     >
-                </div>
-
+                        <img
+                            id="detailPhoto"
+                            alt="掲示板の写真"
+                        >
+                    </div>
+                </article>
             </div>
 
         </section>
 
     </main>
 
+    <!-- 掲示板の添付画像タップ拡大用モーダル -->
+    <div id="imageModal" class="image-modal" style="display: none;">
+        <button type="button" id="closeImageModal" class="image-modal-close">× 閉じる</button>
+        <img id="modalImage" alt="拡大画像">
+    </div>
 
-    <!-- =====================================================
-         ⑩ JavaScriptファイルの読み込み
-    ====================================================== -->
-    <script src="/static/script.js"></script>
+    <script src="/static/script.js?v=2"></script>
 
 </body>
 </html>
